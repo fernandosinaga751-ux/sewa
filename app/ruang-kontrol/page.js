@@ -26,6 +26,16 @@ async function toCloud(file) {
   return j.secure_url;
 }
 
+// Validasi link foto Cloudinary yang ditempel admin
+function cleanLink(raw) {
+  let u;
+  try { u = new URL(String(raw).trim()); } catch (e) { throw new Error('Link tidak valid: ' + String(raw).trim().slice(0, 40)); }
+  if (u.protocol === 'http:') u.protocol = 'https:';
+  if (u.protocol !== 'https:' || !/(^|\.)cloudinary\.com$/.test(u.hostname) || !u.pathname.includes('/upload/'))
+    throw new Error('Gunakan link gambar Cloudinary, contoh: https://res.cloudinary.com/namaanda/image/upload/...');
+  return u.toString();
+}
+
 export default function Admin() {
   const [u, setU] = useState(undefined);
   const [tab, setTab] = useState('mobil');
@@ -37,6 +47,7 @@ export default function Admin() {
   const [f, setF] = useState(null);
   const [file, setFile] = useState(null);
   const [files, setFiles] = useState([]);
+  const [link, setLink] = useState('');
   const [msg, setMsg] = useState('');
   const [em, setEm] = useState('');
   const [pw, setPw] = useState('');
@@ -55,7 +66,7 @@ export default function Admin() {
   }
   async function run(fn, ok) {
     setMsg('Menyimpan…');
-    try { await fn(); await load(); setF(null); setFile(null); setFiles([]); setMsg(ok); }
+    try { await fn(); await load(); setF(null); setFile(null); setFiles([]); setLink(''); setMsg(ok); }
     catch (e) { setMsg('Gagal: ' + (e.code || e.message)); }
   }
   async function upload() {
@@ -119,6 +130,20 @@ export default function Admin() {
   const types = s?.types || DEFAULT_SETTINGS.types;
   const newCar = () => { setFile(null); setFiles([]); setF({ imgs: [], name: '', type: types[0], seats: 7, trans: 'Manual/Matic', desc: '', img: '', prices: {} }); };
   const newPost = () => { setFile(null); setF({ title: '', desc: '', body: '', img: '' }); };
+  const addLinks = () => {
+    try {
+      const urls = link.split(/[\s,]+/).filter(Boolean).map(cleanLink);
+      if (!urls.length) throw new Error('Tempel link foto Cloudinary dulu');
+      const cur = f.imgs || [];
+      const next = [...cur, ...urls.filter((x) => !cur.includes(x))];
+      if (next.length + files.length > 6) throw new Error('Maksimal 6 foto per item');
+      setF({ ...f, imgs: next }); setLink(''); setMsg('');
+    } catch (e) { setMsg(e.message); }
+  };
+  const setOne = (apply) => {
+    try { apply(cleanLink(link)); setLink(''); setMsg(''); } catch (e) { setMsg(e.message); }
+  };
+  const hint = 'Cara dapat link: buka Cloudinary Media Library, klik foto, lalu Copy URL.';
   const photosInput = () => (
     <div>
       <label>Foto (maksimal 6, tampil sebagai slide otomatis)</label>
@@ -130,16 +155,30 @@ export default function Admin() {
           {i > 0 && <button type="button" className="mk" onClick={() => setF({ ...f, imgs: [f.imgs[i], ...f.imgs.filter((_, j) => j !== i)] })}>Jadikan utama</button>}
         </div>))}</div>
       <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files))} />
+      <label style={{ marginTop: 12 }}>Atau tempel link foto Cloudinary (boleh beberapa, pisahkan dengan spasi atau baris baru)</label>
+      <textarea rows="2" placeholder="https://res.cloudinary.com/..." value={link} onChange={(e) => setLink(e.target.value)} />
+      <button type="button" className="btn s" style={{ marginTop: 8 }} onClick={addLinks}>Tambah dari link</button>
+      <p className="m">{hint}</p>
       <p className="m">{(f.imgs || []).length} foto tersimpan, {files.length} foto baru dipilih. Total maksimal 6, tiap foto maks 10 MB.</p>
     </div>
   );
-  const FileInput = () => <div><label>Foto (maks 5 MB)</label><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />{f.img && !file && <p className="m">Foto saat ini tersimpan. Pilih file baru untuk mengganti.</p>}</div>;
+  const fileInput = () => (
+    <div>
+      <label>Foto (maks 10 MB)</label>
+      {f.img && !file && <div className="thumbs"><div className="th"><img src={f.img} alt="" /><button type="button" aria-label="Hapus foto" onClick={() => setF({ ...f, img: '' })}>×</button></div></div>}
+      <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
+      <label style={{ marginTop: 12 }}>Atau tempel link foto Cloudinary</label>
+      <input placeholder="https://res.cloudinary.com/..." value={link} onChange={(e) => setLink(e.target.value)} />
+      <button type="button" className="btn s" style={{ marginTop: 8 }} onClick={() => setOne((u) => { setFile(null); setF({ ...f, img: u }); })}>Pakai link ini</button>
+      <p className="m">{hint}</p>
+    </div>
+  );
 
   return (
     <div className="w pg">
       <div className="bar"><h1>Dashboard Admin</h1><button className="chip" onClick={() => signOut(getAuth(app))}>Keluar</button></div>
       <div className="tabs">{[['mobil', 'Mobil & Harga'], ['layanan', 'Our Service'], ['artikel', 'Artikel'], ['pengaturan', 'No HP, WA & Alamat']].map(([k, n]) =>
-        <button key={k} className={'chip ' + (tab === k ? 'on' : '')} onClick={() => { setTab(k); setF(null); setFile(null); setFiles([]); setMsg(''); }}>{n}</button>)}</div>
+        <button key={k} className={'chip ' + (tab === k ? 'on' : '')} onClick={() => { setTab(k); setF(null); setFile(null); setFiles([]); setLink(''); setMsg(''); }}>{n}</button>)}</div>
       {msg && <p className="note">{msg}</p>}
 
       {tab === 'mobil' && (f ? (
@@ -191,7 +230,7 @@ export default function Admin() {
           <div><label>Judul</label><input value={f.title} onChange={(e) => set('title', e.target.value)} /></div>
           <div><label>Deskripsi singkat untuk Google (maks 155 karakter)</label><input maxLength={160} value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
           <div><label>Isi artikel (pisahkan paragraf dengan baris kosong; awali baris dengan ## untuk subjudul)</label><textarea rows="12" value={f.body} onChange={(e) => set('body', e.target.value)} /></div>
-          <FileInput />
+          {fileInput()}
           <div className="acts"><button className="btn" onClick={savePost}>Terbitkan</button><button className="chip" onClick={() => setF(null)}>Batal</button></div>
         </div>
       ) : (<>
@@ -219,7 +258,11 @@ export default function Admin() {
           <div><label>Jenis mobil (pisahkan dengan koma)</label><input value={s.typesText} onChange={(e) => setS({ ...s, typesText: e.target.value })} /></div>
           <div><label>Gambar preview saat link dibagikan di WhatsApp/Facebook/Google (banner atau logo, disarankan mendatar)</label>
             <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
-            {s.ogImage && !file && <p className="m">Gambar preview sudah ada. Pilih file baru untuk mengganti.</p>}</div>
+            {s.ogImage && !file && <p className="m">Gambar preview sudah ada. Pilih file baru atau tempel link untuk mengganti.</p>}
+            <label style={{ marginTop: 12 }}>Atau tempel link gambar Cloudinary</label>
+            <input placeholder="https://res.cloudinary.com/..." value={link} onChange={(e) => setLink(e.target.value)} />
+            <button type="button" className="btn s" style={{ marginTop: 8 }} onClick={() => setOne((u) => { setFile(null); setS({ ...s, ogImage: u }); })}>Pakai link ini</button>
+            <p className="m">{hint} Klik Simpan Pengaturan setelahnya.</p></div>
           <button className="btn" onClick={saveSet}>Simpan Pengaturan</button>
         </div>
       )}
