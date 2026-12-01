@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
-import { PRICE, DEFAULT_SETTINGS, slugify, minPrice, rp, carImgs } from '@/lib/utils';
+import { PRICE, DEFAULT_SETTINGS, slugify, minPrice, rp, carImgs, cldUrl } from '@/lib/utils';
 
 const iso = () => new Date().toISOString();
 const SV = { 'car-wedding': 'Car Wedding', 'airport-transfer': 'Airport Transfer', 'tour-sumatera': 'Tour Sumatera' };
@@ -48,6 +48,8 @@ export default function Admin() {
   const [file, setFile] = useState(null);
   const [files, setFiles] = useState([]);
   const [link, setLink] = useState('');
+  const [logoFile, setLogoFile] = useState(null);
+  const [linkLogo, setLinkLogo] = useState('');
   const [msg, setMsg] = useState('');
   const [em, setEm] = useState('');
   const [pw, setPw] = useState('');
@@ -66,7 +68,7 @@ export default function Admin() {
   }
   async function run(fn, ok) {
     setMsg('Menyimpan…');
-    try { await fn(); await load(); setF(null); setFile(null); setFiles([]); setLink(''); setMsg(ok); }
+    try { await fn(); await load(); setF(null); setFile(null); setFiles([]); setLink(''); setLogoFile(null); setLinkLogo(''); setMsg(ok); }
     catch (e) { setMsg('Gagal: ' + (e.code || e.message)); }
   }
   async function upload() {
@@ -110,6 +112,7 @@ export default function Admin() {
   const saveSet = () => run(async () => {
     const { typesText, ...rest } = s;
     if (file) rest.ogImage = await toCloud(file);
+    if (logoFile) rest.logo = await toCloud(logoFile);
     await setDoc(doc(db, 'settings', 'site'), { ...rest, types: typesText.split(',').map((x) => x.trim()).filter(Boolean) });
   }, 'Pengaturan tersimpan');
 
@@ -256,6 +259,17 @@ export default function Admin() {
             <div><label>TikTok (username atau link)</label><input placeholder="contoh: sewamobilmedan" value={s.tiktok || ''} onChange={(e) => setS({ ...s, tiktok: e.target.value })} /></div>
           </div>
           <div><label>Jenis mobil (pisahkan dengan koma)</label><input value={s.typesText} onChange={(e) => setS({ ...s, typesText: e.target.value })} /></div>
+          <h4>Brand & SEO Google</h4>
+          <div><label>Nama situs di Google (disarankan: Sewa Mobil Di Medan)</label><input value={s.siteName || ''} onChange={(e) => setS({ ...s, siteName: e.target.value })} /></div>
+          <div><label>Judul beranda di Google<span className="cnt">{(s.homeTitle || '').length}/60</span></label><input maxLength={70} placeholder="Kosongkan untuk judul otomatis" value={s.homeTitle || ''} onChange={(e) => setS({ ...s, homeTitle: e.target.value })} /></div>
+          <div><label>Deskripsi beranda di Google<span className="cnt">{(s.homeDesc || '').length}/155</span></label><textarea rows="2" maxLength={170} placeholder="Kosongkan untuk deskripsi otomatis" value={s.homeDesc || ''} onChange={(e) => setS({ ...s, homeDesc: e.target.value })} /></div>
+          <div><label>Logo (persegi, latar transparan lebih baik; dipakai sebagai logo menu, ikon tab/favicon, dan logo di Google)</label>
+            {s.logo && !logoFile && <div className="thumbs"><div className="th"><img src={s.logo} alt="" /></div></div>}
+            <input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files[0])} />
+            <label style={{ marginTop: 12 }}>Atau tempel link logo Cloudinary</label>
+            <input placeholder="https://res.cloudinary.com/..." value={linkLogo} onChange={(e) => setLinkLogo(e.target.value)} />
+            <button type="button" className="btn s" style={{ marginTop: 8 }} onClick={() => { try { const u = cleanLink(linkLogo); setLogoFile(null); setS({ ...s, logo: u }); setLinkLogo(''); setMsg(''); } catch (e) { setMsg(e.message); } }}>Pakai link logo ini</button>
+            <p className="m">Klik Simpan Pengaturan setelahnya. Ikon tab dan logo di Google memakai logo ini.</p></div>
           <div><label>Gambar preview saat link dibagikan di WhatsApp/Facebook/Google (banner atau logo, disarankan mendatar)</label>
             <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
             {s.ogImage && !file && <p className="m">Gambar preview sudah ada. Pilih file baru atau tempel link untuk mengganti.</p>}
@@ -263,6 +277,12 @@ export default function Admin() {
             <input placeholder="https://res.cloudinary.com/..." value={link} onChange={(e) => setLink(e.target.value)} />
             <button type="button" className="btn s" style={{ marginTop: 8 }} onClick={() => setOne((u) => { setFile(null); setS({ ...s, ogImage: u }); })}>Pakai link ini</button>
             <p className="m">{hint} Klik Simpan Pengaturan setelahnya.</p></div>
+          {(s.logo || s.ogImage) && <div><label>Aset siap pakai untuk Google Ads (buka, lalu simpan gambar)</label><ul className="adlinks">
+            {s.logo && <li><a href={cldUrl(s.logo, 'c_pad,w_1200,h_1200,b_white,f_png')} target="_blank" rel="noopener">Logo persegi 1:1 (1200 x 1200)</a></li>}
+            {s.logo && <li><a href={cldUrl(s.logo, 'c_pad,w_1200,h_300,b_white,f_png')} target="_blank" rel="noopener">Logo lanskap 4:1 (1200 x 300)</a></li>}
+            {s.ogImage && <li><a href={cldUrl(s.ogImage, 'c_fill,w_1200,h_628,f_jpg,q_auto')} target="_blank" rel="noopener">Gambar lanskap 1.91:1 (1200 x 628)</a></li>}
+            {s.ogImage && <li><a href={cldUrl(s.ogImage, 'c_fill,w_1200,h_1200,f_jpg,q_auto')} target="_blank" rel="noopener">Gambar persegi 1:1 (1200 x 1200)</a></li>}
+          </ul></div>}
           <button className="btn" onClick={saveSet}>Simpan Pengaturan</button>
         </div>
       )}

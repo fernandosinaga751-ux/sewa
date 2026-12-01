@@ -37,7 +37,14 @@ Tab "Our Service": tambah unit Car Wedding (nama, deskripsi, harga, foto), unit 
 Tab "No HP, WA & Alamat" juga untuk: Instagram, TikTok, kata kunci peta, dan gambar preview link.
 Teks halaman Our Service ada di `lib/services.js`.
 
-## 6. SEO setelah online
+## 6. Logo, nama situs, dan Google Ads
+- Admin > tab "No HP, WA & Alamat" > bagian **Brand & SEO Google**: isi Nama situs ("Sewa Mobil Di Medan"), judul dan deskripsi beranda, lalu unggah **Logo** (persegi, latar transparan lebih baik) atau tempel link Cloudinary. Simpan.
+- Logo dipakai otomatis untuk: logo di menu, ikon tab/favicon (`/icon`), ikon iPhone, logo di data terstruktur Google (`/logo.png`), dan manifest. Sebelum ada logo, dipakai ikon mobil bawaan.
+- Nama situs dikirim ke Google lewat data terstruktur WebSite, og:site_name, dan judul halaman ("... | Sewa Mobil Di Medan").
+- **Google Ads**: setelah logo dan gambar preview disimpan, admin menampilkan tautan aset siap pakai (logo 1:1 dan 4:1, gambar 1.91:1 dan 1:1). Di Google Ads buka Aset > Logo dan Nama bisnis, lalu unggah gambar tsb dan isi nama bisnis "Sewa Mobil Di Medan".
+- Google yang memutuskan kapan nama situs dan favicon tampil di hasil pencarian. Biasanya beberapa hari sampai beberapa minggu setelah halaman diindeks ulang. Percepat dengan Search Console > URL Inspection > Request Indexing untuk beranda.
+
+## 7. SEO setelah online
 1. Daftarkan domain di Google Search Console, isi `NEXT_PUBLIC_GSC_VERIFICATION`, submit `/sitemap.xml`.
 2. Buat Google Business Profile dengan nama, alamat, nomor yang sama persis dengan website.
 3. Isi foto asli tiap mobil, harga semua paket, dan tulis artikel rutin.

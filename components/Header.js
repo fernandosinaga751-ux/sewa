@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { SERVICES } from '@/lib/services';
 
-export default function Header({ wa, phone }) {
+export default function Header({ wa, phone, brand = 'Sewa Mobil Di Medan', logo = '' }) {
+  const words = brand.split(' ');
+  const last = words.pop();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [sc, setSc] = useState(false);
@@ -39,9 +41,9 @@ export default function Header({ wa, phone }) {
   return (
     <header className={`sh${sc ? ' sc' : ''}${open ? ' open' : ''}`}>
       <div className="w sh-in">
-        <Link className="lg" href="/" aria-label="Sewa Mobil Medan, ke beranda">
-          <span className="lg-i"><Icon n="car" size={22} /></span>
-          <span>Sewa Mobil <b>Medan</b></span>
+        <Link className="lg" href="/" aria-label={`${brand}, ke beranda`}>
+          <span className={`lg-i${logo ? ' has' : ''}`}>{logo ? <img src={logo} alt="" width="38" height="38" /> : <Icon n="car" size={22} />}</span>
+          <span>{words.join(' ')} <b>{last}</b></span>
         </Link>
         <nav className="dnav" aria-label="Menu utama">
           <Link href="/" className={on('/') ? 'on' : ''} aria-current={on('/') ? 'page' : undefined}>Home</Link>
