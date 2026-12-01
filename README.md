@@ -1,35 +1,44 @@
-# Sewa Mobil Di Medan Terpercaya (Next.js + Firebase + Vercel)
+# Sewa Mobil Di Medan Terpercaya (Next.js + Firebase + Cloudinary + Vercel)
 
-Halaman publik dirender di server (SSR/ISR, update otomatis tiap 60 detik) sehingga isi, harga, dan artikel terbaca penuh oleh Google.
+Data (mobil, harga, artikel, pengaturan) disimpan di Firebase Firestore. Semua foto disimpan di Cloudinary. Halaman publik dirender di server (ISR, update tiap 60 detik) sehingga terbaca penuh oleh Google.
 
-## 1. Siapkan Firebase
-1. Buka https://console.firebase.google.com, buat project, lalu tambahkan **Web app**. Salin nilai config ke `.env.local` (lihat `.env.example`).
-2. **Build > Firestore Database**: Create database (mode production, region asia-southeast2/Jakarta).
-3. **Build > Authentication > Sign-in method**: aktifkan **Email/Password**. Di tab **Users** tambahkan 1 user admin (email + password kuat). Salin **User UID**-nya.
-   Di **Settings > User actions** matikan "Enable create (sign-up)" agar tidak ada orang lain bisa mendaftar.
-4. **Build > Storage**: Get started (untuk project baru, Firebase meminta paket Blaze; kuota gratisnya cukup untuk situs ini).
-5. Buka `firestore.rules` dan `storage.rules`, ganti `GANTI_UID_ADMIN` dengan UID admin, lalu salin isinya ke tab **Rules** masing-masing dan **Publish**.
+## 1. Firebase (data + login admin)
+1. https://console.firebase.google.com > buat project > tambahkan **Web app**, salin config ke Environment Variables (lihat `.env.example`).
+2. **Firestore Database**: Create database (production, region asia-southeast2/Jakarta).
+3. **Authentication > Sign-in method**: aktifkan Email/Password. Di tab Users tambah 1 user admin, salin **User UID**. Di Settings > User actions matikan "Enable create (sign-up)".
+4. Buka `firestore.rules`, ganti `GANTI_UID_ADMIN` dengan UID admin, salin ke tab **Rules** Firestore, lalu Publish.
+(Firebase Storage tidak dipakai lagi, jadi tidak perlu paket Blaze.)
 
-## 2. Upload ke GitHub
+## 2. Cloudinary (semua foto)
+1. Daftar gratis di https://cloudinary.com.
+2. Di Dashboard buka **Settings > API Keys** (atau halaman "Product Environment Credentials"). Salin **Cloud name**, **API Key**, **API Secret**.
+3. Isi di Vercel (tanpa awalan NEXT_PUBLIC_, karena rahasia):
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - `ADMIN_UID` = UID admin Firebase (sama dengan di firestore.rules)
+4. Upload dari dashboard admin otomatis masuk ke folder `sewa-mobil-medan` di Media Library Cloudinary. Upload ditandatangani server dan hanya bisa dilakukan admin yang login.
+5. Ukuran dan format gambar disesuaikan otomatis oleh Cloudinary (WebP/AVIF, sesuai lebar layar), tanpa memakai kuota optimasi gambar Vercel.
+
+## 3. GitHub
 ```
 git init && git add . && git commit -m "init"
 git branch -M main
 git remote add origin https://github.com/USERNAME/sewa-mobil-medan.git
 git push -u origin main
 ```
-Jangan commit `.env.local` (sudah ada di `.gitignore`).
 
-## 3. Deploy ke Vercel
-1. vercel.com > Add New > Project > pilih repo GitHub tadi.
-2. Isi **Environment Variables** sesuai `.env.example`. `ADMIN_PATH` adalah alamat rahasia dashboard.
-3. Deploy. Tambahkan domain Anda di Settings > Domains, lalu isi `NEXT_PUBLIC_SITE_URL` dengan domain tersebut dan redeploy.
-4. Tambahkan domain Vercel/domain Anda di Firebase **Authentication > Settings > Authorized domains**.
+## 4. Vercel
+1. Import repo di vercel.com. Isi semua Environment Variables dari `.env.example`.
+2. Deploy. Tambahkan domain di Settings > Domains, isi `NEXT_PUBLIC_SITE_URL` dengan domain tsb lalu Redeploy.
+3. Tambahkan domain di Firebase Authentication > Settings > Authorized domains.
 
-## 4. Akses admin
-Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404. Ganti `ADMIN_PATH` kapan saja di Vercel (redeploy) jika alamat bocor. Isi pertama kali: tab **No HP, WA & Alamat** > Simpan, lalu tambah jenis mobil, mobil, dan artikel.
+## 5. Admin
+Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
+Tab "No HP, WA & Alamat" juga untuk: Instagram, TikTok, kata kunci peta, dan gambar preview link.
+Teks halaman Our Service ada di `lib/services.js`.
 
-## 5. Langkah SEO setelah online
-1. Daftarkan domain di **Google Search Console**, isi kode verifikasi di `NEXT_PUBLIC_GSC_VERIFICATION`, lalu submit `https://domainanda.com/sitemap.xml`.
-2. Buat **Google Business Profile** (Google Maps) dengan nama, alamat, dan nomor yang sama persis dengan website. Ini faktor terbesar untuk pencarian "sewa mobil medan".
-3. Isi foto asli tiap mobil, deskripsi unik, dan semua harga paket. Tulis artikel rutin (misal "sewa mobil ke Danau Toba", "sewa mobil bandara Kualanamu") dengan subjudul `##`.
-4. Minta tautan dari direktori/Instagram/Facebook bisnis ke website.
+## 6. SEO setelah online
+1. Daftarkan domain di Google Search Console, isi `NEXT_PUBLIC_GSC_VERIFICATION`, submit `/sitemap.xml`.
+2. Buat Google Business Profile dengan nama, alamat, nomor yang sama persis dengan website.
+3. Isi foto asli tiap mobil, harga semua paket, dan tulis artikel rutin.
+
+Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Untuk memindahkannya ke Cloudinary, edit mobil/artikel tersebut dan unggah ulang fotonya.

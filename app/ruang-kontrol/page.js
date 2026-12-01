@@ -1,12 +1,29 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
 import { PRICE, DEFAULT_SETTINGS, slugify, minPrice, rp, carImgs } from '@/lib/utils';
 
 const iso = () => new Date().toISOString();
+
+// Upload ke Cloudinary lewat tanda tangan dari server (/api/upload-sign), hanya untuk admin login
+async function toCloud(file) {
+  if (file.size > 10 * 1024 * 1024) throw new Error('Ukuran foto maksimal 10 MB');
+  const token = await getAuth(app).currentUser.getIdToken();
+  const sg = await fetch('/api/upload-sign', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }).then((r) => r.json());
+  if (!sg.signature) throw new Error(sg.error || 'Gagal meminta izin upload');
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('api_key', sg.apiKey);
+  fd.append('timestamp', sg.timestamp);
+  fd.append('signature', sg.signature);
+  fd.append('folder', sg.folder);
+  fd.append('allowed_formats', sg.allowedFormats);
+  const j = await fetch(`https://api.cloudinary.com/v1_1/${sg.cloudName}/image/upload`, { method: 'POST', body: fd }).then((r) => r.json());
+  if (!j.secure_url) throw new Error(j.error?.message || 'Upload gagal');
+  return j.secure_url;
+}
 
 export default function Admin() {
   const [u, setU] = useState(undefined);
@@ -39,17 +56,11 @@ export default function Admin() {
   }
   async function upload() {
     if (!file) return f.img || '';
-    const r = ref(getStorage(app), `uploads/${Date.now()}-${file.name.replace(/[^\w.]/g, '_')}`);
-    await uploadBytes(r, file);
-    return getDownloadURL(r);
+    return toCloud(file);
   }
   async function uploadMany() {
     const out = [...(f.imgs || [])];
-    for (const fl of files) {
-      const r = ref(getStorage(app), `uploads/${Date.now()}-${fl.name.replace(/[^\w.]/g, '_')}`);
-      await uploadBytes(r, fl);
-      out.push(await getDownloadURL(r));
-    }
+    for (const fl of files) out.push(await toCloud(fl));
     return out;
   }
   const set = (k, v) => setF({ ...f, [k]: v });
@@ -73,6 +84,7 @@ export default function Admin() {
 
   const saveSet = () => run(async () => {
     const { typesText, ...rest } = s;
+    if (file) rest.ogImage = await toCloud(file);
     await setDoc(doc(db, 'settings', 'site'), { ...rest, types: typesText.split(',').map((x) => x.trim()).filter(Boolean) });
   }, 'Pengaturan tersimpan');
 
@@ -104,7 +116,7 @@ export default function Admin() {
           {i > 0 && <button type="button" className="mk" onClick={() => setF({ ...f, imgs: [f.imgs[i], ...f.imgs.filter((_, j) => j !== i)] })}>Jadikan utama</button>}
         </div>))}</div>
       <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files))} />
-      <p className="m">{(f.imgs || []).length} foto tersimpan, {files.length} foto baru dipilih. Total maksimal 6, tiap foto maks 5 MB.</p>
+      <p className="m">{(f.imgs || []).length} foto tersimpan, {files.length} foto baru dipilih. Total maksimal 6, tiap foto maks 10 MB.</p>
     </div>
   );
   const FileInput = () => <div><label>Foto (maks 5 MB)</label><input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />{f.img && !file && <p className="m">Foto saat ini tersimpan. Pilih file baru untuk mengganti.</p>}</div>;
@@ -113,7 +125,7 @@ export default function Admin() {
     <div className="w pg">
       <div className="bar"><h1>Dashboard Admin</h1><button className="chip" onClick={() => signOut(getAuth(app))}>Keluar</button></div>
       <div className="tabs">{[['mobil', 'Mobil & Harga'], ['artikel', 'Artikel'], ['pengaturan', 'No HP, WA & Alamat']].map(([k, n]) =>
-        <button key={k} className={'chip ' + (tab === k ? 'on' : '')} onClick={() => { setTab(k); setF(null); setMsg(''); }}>{n}</button>)}</div>
+        <button key={k} className={'chip ' + (tab === k ? 'on' : '')} onClick={() => { setTab(k); setF(null); setFile(null); setFiles([]); setMsg(''); }}>{n}</button>)}</div>
       {msg && <p className="note">{msg}</p>}
 
       {tab === 'mobil' && (f ? (
@@ -171,6 +183,9 @@ export default function Admin() {
             <div><label>TikTok (username atau link)</label><input placeholder="contoh: sewamobilmedan" value={s.tiktok || ''} onChange={(e) => setS({ ...s, tiktok: e.target.value })} /></div>
           </div>
           <div><label>Jenis mobil (pisahkan dengan koma)</label><input value={s.typesText} onChange={(e) => setS({ ...s, typesText: e.target.value })} /></div>
+          <div><label>Gambar preview saat link dibagikan di WhatsApp/Facebook/Google (banner atau logo, disarankan mendatar)</label>
+            <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
+            {s.ogImage && !file && <p className="m">Gambar preview sudah ada. Pilih file baru untuk mengganti.</p>}</div>
           <button className="btn" onClick={saveSet}>Simpan Pengaturan</button>
         </div>
       )}

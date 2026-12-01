@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getPosts, getSettings } from '@/lib/data';
 import { Photo, Body, JsonLd } from '@/components/ui';
-import { SITE, tgl } from '@/lib/utils';
+import { SITE, tgl, cldUrl, OG_T } from '@/lib/utils';
 
 export const revalidate = 60;
 
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }) {
   const d = (p.desc || p.body || '').replace(/\s+/g, ' ').slice(0, 158);
   return {
     title: p.title, description: d, alternates: { canonical: `/artikel/${p.id}` },
-    openGraph: { type: 'article', publishedTime: p.date, modifiedTime: p.updated || p.date, images: p.img ? [p.img] : undefined },
+    openGraph: { type: 'article', publishedTime: p.date, modifiedTime: p.updated || p.date, images: p.img ? [cldUrl(p.img, OG_T)] : undefined },
   };
 }
 

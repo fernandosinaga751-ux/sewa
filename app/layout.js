@@ -3,7 +3,7 @@ import '@fontsource-variable/manrope';
 import './globals.css';
 import Link from 'next/link';
 import { getSettings } from '@/lib/data';
-import { SITE, tel, waLink, socialUrl } from '@/lib/utils';
+import { SITE, tel, waLink, socialUrl, cldUrl, OG_T } from '@/lib/utils';
 import { JsonLd } from '@/components/ui';
 import Header from '@/components/Header';
 import { Icon } from '@/components/icons';
@@ -18,7 +18,7 @@ export async function generateMetadata() {
     title: { default: `${s.name} | Rental Mobil Lepas Kunci & Dengan Sopir`, template: `%s | ${s.name}` },
     description: `Sewa mobil di Medan terpercaya: lepas kunci, mobil + supir, all inclusive dalam & luar kota. Harga transparan, unit terawat. Hubungi ${s.phone1}.`,
     keywords: ['sewa mobil medan', 'rental mobil medan', 'sewa mobil medan lepas kunci', 'sewa mobil dengan sopir medan', 'rental mobil medan murah', 'sewa mobil all inclusive medan'],
-    openGraph: { type: 'website', locale: 'id_ID', siteName: s.name },
+    openGraph: { type: 'website', locale: 'id_ID', siteName: s.name, images: s.ogImage ? [cldUrl(s.ogImage, OG_T)] : undefined },
     twitter: { card: 'summary_large_image' },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } : undefined,

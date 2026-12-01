@@ -2,5 +2,5 @@
 module.exports = {
   poweredByHeader: false,
   compress: true,
-  images: { formats: ['image/avif', 'image/webp'], remotePatterns: [{ protocol: 'https', hostname: 'firebasestorage.googleapis.com' }] },
+  images: { loader: 'custom', loaderFile: './lib/cloudinaryLoader.js' },
 };

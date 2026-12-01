@@ -4,7 +4,7 @@ import { getCars, getSettings } from '@/lib/data';
 import { PriceTable, JsonLd, CarCard } from '@/components/ui';
 import Slider from '@/components/Slider';
 import { Icon } from '@/components/icons';
-import { SITE, minPrice, priceList, waLink, carImgs } from '@/lib/utils';
+import { SITE, minPrice, priceList, waLink, carImgs, cldUrl, OG_T } from '@/lib/utils';
 
 export const revalidate = 60;
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }) {
     title: `Sewa ${c.name} di Medan${m ? ' Mulai Rp ' + m.toLocaleString('id-ID') : ''}`,
     description: `Sewa ${c.name} di Medan: lepas kunci, dengan supir, all inclusive dalam & luar kota. ${c.desc || ''}`.slice(0, 158),
     alternates: { canonical: `/armada/${c.id}` },
-    openGraph: { images: carImgs(c).length ? carImgs(c) : undefined },
+    openGraph: { images: carImgs(c).slice(0, 1).map((u) => cldUrl(u, OG_T)) },
   };
 }
 
