@@ -7,6 +7,7 @@ import { SITE, tel, waLink, socialUrl } from '@/lib/utils';
 import { JsonLd } from '@/components/ui';
 import Header from '@/components/Header';
 import { Icon } from '@/components/icons';
+import { SERVICES } from '@/lib/services';
 
 export const revalidate = 60;
 
@@ -53,7 +54,7 @@ export default async function RootLayout({ children }) {
                 {s.instagram && <a href={socialUrl('ig', s.instagram)} target="_blank" rel="noopener" aria-label="Instagram"><Icon n="ig" size={20} /></a>}
                 {s.tiktok && <a href={socialUrl('tt', s.tiktok)} target="_blank" rel="noopener" aria-label="TikTok"><Icon n="tt" size={20} /></a>}
               </p>}</div>
-            <div><h2>Halaman</h2><p><Link href="/armada">Armada</Link></p><p><Link href="/artikel">Artikel</Link></p><p><Link href="/kontak">Kontak</Link></p></div>
+            <div><h2>Halaman</h2><p><Link href="/armada">Armada</Link></p>{SERVICES.map((v) => <p key={v.slug}><Link href={`/layanan/${v.slug}`}>{v.title}</Link></p>)}<p><Link href="/artikel">Artikel</Link></p><p><Link href="/kontak">Kontak</Link></p></div>
           </div>
           <div className="w ft-c">© {new Date().getFullYear()} {s.name}</div>
         </footer>

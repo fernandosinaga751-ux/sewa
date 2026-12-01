@@ -1,16 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
-
-const NAV = [['/', 'Home'], ['/armada', 'Armada'], ['/artikel', 'Artikel'], ['/kontak', 'Kontak']];
+import { SERVICES } from '@/lib/services';
 
 export default function Header({ wa, phone }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [sc, setSc] = useState(false);
+  const [dd, setDd] = useState(false);
+  const [acc, setAcc] = useState(false);
+  const ddRef = useRef(null);
   const on = (h) => (h === '/' ? path === '/' : path.startsWith(h));
+  const hover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 
   useEffect(() => {
     const f = () => setSc(window.scrollY > 12);
@@ -18,14 +21,21 @@ export default function Header({ wa, phone }) {
     window.addEventListener('scroll', f, { passive: true });
     return () => window.removeEventListener('scroll', f);
   }, []);
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => { setOpen(false); setDd(false); }, [path]);
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
-    const k = (e) => e.key === 'Escape' && setOpen(false);
+    const k = (e) => { if (e.key === 'Escape') { setOpen(false); setDd(false); } };
     window.addEventListener('keydown', k);
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [open]);
+  useEffect(() => {
+    if (!dd) return;
+    const c = (e) => { if (!ddRef.current?.contains(e.target)) setDd(false); };
+    document.addEventListener('mousedown', c);
+    return () => document.removeEventListener('mousedown', c);
+  }, [dd]);
 
+  const tab = open ? 0 : -1;
   return (
     <header className={`sh${sc ? ' sc' : ''}${open ? ' open' : ''}`}>
       <div className="w sh-in">
@@ -34,7 +44,26 @@ export default function Header({ wa, phone }) {
           <span>Sewa Mobil <b>Medan</b></span>
         </Link>
         <nav className="dnav" aria-label="Menu utama">
-          {NAV.map(([h, n]) => <Link key={h} href={h} className={on(h) ? 'on' : ''} aria-current={on(h) ? 'page' : undefined}>{n}</Link>)}
+          <Link href="/" className={on('/') ? 'on' : ''} aria-current={on('/') ? 'page' : undefined}>Home</Link>
+          <Link href="/armada" className={on('/armada') ? 'on' : ''} aria-current={on('/armada') ? 'page' : undefined}>Armada</Link>
+          <div className="dd" ref={ddRef} onMouseEnter={() => hover() && setDd(true)} onMouseLeave={() => hover() && setDd(false)}>
+            <button type="button" className={`dd-b${on('/layanan') || dd ? ' on' : ''}`} aria-expanded={dd} aria-haspopup="true" aria-controls="dd-p" onClick={() => setDd(!dd)}>
+              Our Service<Icon n="chev" size={16} />
+            </button>
+            <div className={`dd-p${dd ? ' show' : ''}`} id="dd-p">
+              <div className="dd-c">
+                {SERVICES.map((s) => (
+                  <Link key={s.slug} href={`/layanan/${s.slug}`} className="dd-i" tabIndex={dd ? 0 : -1}>
+                    <span className="ic"><Icon n={s.icon} size={20} /></span>
+                    <span><b>{s.title}</b><small>{s.short}</small></span>
+                  </Link>
+                ))}
+                <Link href="/layanan" className="dd-all" tabIndex={dd ? 0 : -1}>Lihat semua layanan</Link>
+              </div>
+            </div>
+          </div>
+          <Link href="/artikel" className={on('/artikel') ? 'on' : ''} aria-current={on('/artikel') ? 'page' : undefined}>Artikel</Link>
+          <Link href="/kontak" className={on('/kontak') ? 'on' : ''} aria-current={on('/kontak') ? 'page' : undefined}>Kontak</Link>
         </nav>
         <a className="btn s wa dcta" href={wa} target="_blank" rel="noopener"><Icon n="wa" size={16} />Chat WhatsApp</a>
         <button className="burger" aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="panel" onClick={() => setOpen(!open)}>
@@ -43,11 +72,24 @@ export default function Header({ wa, phone }) {
       </div>
       <div className="panel" id="panel">
         <nav aria-label="Menu seluler">
-          {NAV.map(([h, n], i) => <Link key={h} href={h} className={on(h) ? 'on' : ''} style={{ '--i': i }} tabIndex={open ? 0 : -1}>{n}</Link>)}
+          <Link href="/" className={on('/') ? 'on' : ''} style={{ '--i': 0 }} tabIndex={tab}>Home</Link>
+          <Link href="/armada" className={on('/armada') ? 'on' : ''} style={{ '--i': 1 }} tabIndex={tab}>Armada</Link>
+          <div className="acc">
+            <button type="button" className={`acc-h${on('/layanan') ? ' on' : ''}`} style={{ '--i': 2 }} aria-expanded={acc} onClick={() => setAcc(!acc)} tabIndex={tab}>
+              Our Service<Icon n="chev" size={26} />
+            </button>
+            <div className={`acc-b${acc ? ' show' : ''}`}>
+              <div>
+                {SERVICES.map((s) => <Link key={s.slug} href={`/layanan/${s.slug}`} tabIndex={acc && open ? 0 : -1}><Icon n={s.icon} size={18} />{s.title}</Link>)}
+              </div>
+            </div>
+          </div>
+          <Link href="/artikel" className={on('/artikel') ? 'on' : ''} style={{ '--i': 3 }} tabIndex={tab}>Artikel</Link>
+          <Link href="/kontak" className={on('/kontak') ? 'on' : ''} style={{ '--i': 4 }} tabIndex={tab}>Kontak</Link>
         </nav>
-        <div className="panel-f" style={{ '--i': 4 }}>
-          <a className="btn wa" href={wa} target="_blank" rel="noopener" tabIndex={open ? 0 : -1}><Icon n="wa" size={18} />Chat WhatsApp</a>
-          <a className="panel-tel" href={'tel:' + phone} tabIndex={open ? 0 : -1}><Icon n="phone" size={16} />{phone}</a>
+        <div className="panel-f" style={{ '--i': 5 }}>
+          <a className="btn wa" href={wa} target="_blank" rel="noopener" tabIndex={tab}><Icon n="wa" size={18} />Chat WhatsApp</a>
+          <a className="panel-tel" href={'tel:' + phone} tabIndex={tab}><Icon n="phone" size={16} />{phone}</a>
         </div>
       </div>
     </header>

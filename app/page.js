@@ -3,6 +3,7 @@ import { getCars, getPosts, getSettings } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { waLink, tel, tgl } from '@/lib/utils';
+import { SERVICES } from '@/lib/services';
 
 export const revalidate = 60;
 export const metadata = { alternates: { canonical: '/' } };
@@ -59,6 +60,12 @@ export default async function Home() {
             <Link href="/armada" className="pak" key={t}><span className="ic"><Icon n={i} size={22} /></span><h3>{t}</h3><p>{d}</p></Link>
           ))}
         </div>
+      </section>
+
+      <section className="w sec">
+        <div className="sh2"><h2>Our Service</h2><Link className="lnk" href="/layanan">Semua layanan</Link></div>
+        <div className="svc">{SERVICES.map((x) => (
+          <Link key={x.slug} href={`/layanan/${x.slug}`} className="svc-i"><span className="ic"><Icon n={x.icon} size={22} /></span><h3>{x.title}</h3><p>{x.short}</p></Link>))}</div>
       </section>
 
       <section className="w sec">
