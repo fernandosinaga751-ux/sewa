@@ -215,3 +215,10 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
 .sv-tel{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;margin-top:4px}
 .sv-h{font-size:clamp(1.5rem,3vw,2rem);margin:48px 0 18px}
 @media(max-width:860px){.sv{grid-template-columns:1fr;gap:24px}.sv-c{position:static;order:-1}}
+
+/* unit layanan */
+.slw.cp .sl{border-radius:0}.slw.cp .sl-c{display:none}
+.unit .car-b h3{font-size:1.35rem}.ud{margin:0;color:var(--mu);white-space:pre-line}
+.dur{margin:0;display:flex;align-items:center;gap:6px;font-weight:700;color:var(--g2)}
+@media(prefers-color-scheme:dark){.dur{color:var(--y)}}
+.unit .car-f .btn{width:100%}

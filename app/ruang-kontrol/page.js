@@ -6,6 +6,7 @@ import { app, db } from '@/lib/firebase';
 import { PRICE, DEFAULT_SETTINGS, slugify, minPrice, rp, carImgs } from '@/lib/utils';
 
 const iso = () => new Date().toISOString();
+const SV = { 'car-wedding': 'Car Wedding', 'airport-transfer': 'Airport Transfer', 'tour-sumatera': 'Tour Sumatera' };
 
 // Upload ke Cloudinary lewat tanda tangan dari server (/api/upload-sign), hanya untuk admin login
 async function toCloud(file) {
@@ -30,6 +31,8 @@ export default function Admin() {
   const [tab, setTab] = useState('mobil');
   const [cars, setCars] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [units, setUnits] = useState([]);
+  const [svc, setSvc] = useState('car-wedding');
   const [s, setS] = useState(null);
   const [f, setF] = useState(null);
   const [file, setFile] = useState(null);
@@ -44,6 +47,7 @@ export default function Admin() {
   async function load() {
     const g = async (c) => (await getDocs(collection(db, c))).docs.map((d) => ({ id: d.id, ...d.data() }));
     setCars((await g('cars')).sort((a, b) => a.name.localeCompare(b.name)));
+    setUnits((await g('units')).sort((a, b) => String(b.created).localeCompare(String(a.created))));
     setPosts((await g('posts')).sort((a, b) => String(b.date).localeCompare(String(a.date))));
     const st = await getDoc(doc(db, 'settings', 'site'));
     const d = { ...DEFAULT_SETTINGS, ...(st.exists() ? st.data() : {}) };
@@ -76,6 +80,16 @@ export default function Admin() {
     await setDoc(doc(db, 'cars', id), { name: f.name.trim(), type: f.type, seats: Number(f.seats) || 0, trans: f.trans, desc: f.desc || '', imgs, img: imgs[0] || '', prices });
   }, 'Mobil tersimpan');
 
+  const saveUnit = () => run(async () => {
+    const sv = f.service;
+    if (sv !== 'airport-transfer' && !f.name?.trim()) throw new Error('Nama wajib diisi');
+    if (sv === 'airport-transfer' && !f.desc?.trim() && !(f.imgs || []).length && !files.length) throw new Error('Isi keterangan atau unggah foto');
+    if ((f.imgs || []).length + files.length > 6) throw new Error('Maksimal 6 foto');
+    const imgs = await uploadMany();
+    const id = f.id || `${sv}-${Date.now()}`;
+    await setDoc(doc(db, 'units', id), { service: sv, name: (f.name || '').trim(), duration: f.duration || '', desc: f.desc || '', price: Number(f.price) || 0, imgs, img: imgs[0] || '', created: f.created || iso() });
+  }, 'Tersimpan');
+
   const savePost = () => run(async () => {
     if (!f.title?.trim()) throw new Error('Judul wajib diisi');
     const id = f.id || slugify(f.title);
@@ -107,7 +121,7 @@ export default function Admin() {
   const newPost = () => { setFile(null); setF({ title: '', desc: '', body: '', img: '' }); };
   const photosInput = () => (
     <div>
-      <label>Foto mobil (maksimal 6, tampil sebagai slide otomatis di halaman mobil)</label>
+      <label>Foto (maksimal 6, tampil sebagai slide otomatis)</label>
       <div className="thumbs">{(f.imgs || []).map((u, i) => (
         <div className="th" key={u}>
           <img src={u} alt="" />
@@ -124,7 +138,7 @@ export default function Admin() {
   return (
     <div className="w pg">
       <div className="bar"><h1>Dashboard Admin</h1><button className="chip" onClick={() => signOut(getAuth(app))}>Keluar</button></div>
-      <div className="tabs">{[['mobil', 'Mobil & Harga'], ['artikel', 'Artikel'], ['pengaturan', 'No HP, WA & Alamat']].map(([k, n]) =>
+      <div className="tabs">{[['mobil', 'Mobil & Harga'], ['layanan', 'Our Service'], ['artikel', 'Artikel'], ['pengaturan', 'No HP, WA & Alamat']].map(([k, n]) =>
         <button key={k} className={'chip ' + (tab === k ? 'on' : '')} onClick={() => { setTab(k); setF(null); setFile(null); setFiles([]); setMsg(''); }}>{n}</button>)}</div>
       {msg && <p className="note">{msg}</p>}
 
@@ -149,6 +163,26 @@ export default function Admin() {
           <div className="row" key={c.id}><div className="i"><b>{c.name}</b><small>{c.type} · {minPrice(c) ? 'mulai ' + rp(minPrice(c)) : 'harga belum diisi'}</small></div>
             <button className="btn s" onClick={() => { setFile(null); setFiles([]); setF({ ...c, imgs: carImgs(c), prices: { ...c.prices } }); }}>Edit</button>
             <button className="btn s d" onClick={() => remove('cars', c.id)}>Hapus</button></div>))}</div>
+      </>))}
+
+      {tab === 'layanan' && (f ? (
+        <div className="fm">
+          <h3>{f.id ? 'Edit' : 'Tambah'} {f.service === 'tour-sumatera' ? 'Paket Tour' : 'Unit'}: {SV[f.service]}</h3>
+          {f.service !== 'airport-transfer' && <div><label>{f.service === 'tour-sumatera' ? 'Nama paket tour' : 'Nama unit mobil'}</label><input value={f.name} onChange={(e) => set('name', e.target.value)} /></div>}
+          {f.service === 'tour-sumatera' && <div><label>Durasi (contoh: 3 Hari 2 Malam)</label><input value={f.duration} onChange={(e) => set('duration', e.target.value)} /></div>}
+          <div><label>{f.service === 'airport-transfer' ? 'Keterangan unit' : f.service === 'tour-sumatera' ? 'Deskripsi paket / rute' : 'Deskripsi'}</label><textarea rows="5" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
+          {f.service !== 'airport-transfer' && <div><label>Harga (Rp, kosongkan jika ingin tampil "Hubungi kami")</label><input type="number" value={f.price} onChange={(e) => set('price', e.target.value)} /></div>}
+          {photosInput()}
+          <div className="acts"><button className="btn" onClick={saveUnit}>Simpan</button><button className="chip" onClick={() => setF(null)}>Batal</button></div>
+        </div>
+      ) : (<>
+        <div className="tabs">{Object.entries(SV).map(([k, n]) => <button key={k} className={'chip ' + (svc === k ? 'on' : '')} onClick={() => setSvc(k)}>{n}</button>)}</div>
+        <button className="btn" onClick={() => { setFile(null); setFiles([]); setF({ service: svc, imgs: [], name: '', duration: '', desc: '', price: '' }); }}>{svc === 'tour-sumatera' ? '+ Tambah Paket Tour' : '+ Tambah Unit'}</button>
+        <div style={{ marginTop: 16 }}>{units.filter((x) => x.service === svc).map((x) => (
+          <div className="row" key={x.id}><div className="i"><b>{x.name || (x.desc || '').slice(0, 50) || 'Unit'}</b><small>{x.price ? rp(x.price) : `${carImgs(x).length} foto`}</small></div>
+            <button className="btn s" onClick={() => { setFile(null); setFiles([]); setF({ ...x, imgs: carImgs(x), price: x.price || '' }); }}>Edit</button>
+            <button className="btn s d" onClick={() => remove('units', x.id)}>Hapus</button></div>))}
+          {!units.some((x) => x.service === svc) && <p className="m">Belum ada data untuk layanan ini.</p>}</div>
       </>))}
 
       {tab === 'artikel' && (f ? (

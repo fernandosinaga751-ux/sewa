@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getCars, getSettings } from '@/lib/data';
-import { CarCard, JsonLd, PageHead } from '@/components/ui';
+import { getUnits, getSettings } from '@/lib/data';
+import { UnitCard, JsonLd, PageHead } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { SERVICES, getService } from '@/lib/services';
 import { SITE, tel, waLink } from '@/lib/utils';
@@ -19,7 +19,7 @@ export function generateMetadata({ params }) {
 export default async function Layanan({ params }) {
   const v = getService(params.slug);
   if (!v) notFound();
-  const [s, cars] = await Promise.all([getSettings(), getCars()]);
+  const [s, units] = await Promise.all([getSettings(), getUnits(v.slug)]);
   const ld = {
     '@context': 'https://schema.org', '@type': 'Service', name: v.h1, description: v.seoDesc, serviceType: v.title,
     provider: { '@id': SITE + '/#bisnis' }, areaServed: { '@type': 'City', name: 'Medan' }, url: `${SITE}/layanan/${v.slug}`,
@@ -31,7 +31,11 @@ export default async function Layanan({ params }) {
       <PageHead title={v.h1} sub={v.lead} />
       <div className="w pg">
         <nav className="crumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/layanan">Our Service</Link><span>/</span><span>{v.title}</span></nav>
-        <div className="sv">
+        <section>
+          <h2 className="sv-h" style={{ marginTop: 8 }}>{v.unitsTitle}</h2>
+          {units.length ? <div className="grid">{units.map((u) => <UnitCard key={u.id} u={u} s={s} svc={v} />)}</div> : <p className="empty">{v.empty}</p>}
+        </section>
+        <div className="sv" style={{ marginTop: 48 }}>
           <div className="sv-t">
             <ul className="chk">{v.points.map((p) => <li key={p}><Icon n="shield" size={20} />{p}</li>)}</ul>
             {v.sections.map(([h, t]) => <section key={h}><h2>{h}</h2><p>{t}</p></section>)}
@@ -44,8 +48,6 @@ export default async function Layanan({ params }) {
             <a className="sv-tel" href={tel(s.phone1)}><Icon n="phone" size={16} />{s.phone1}</a>
           </aside>
         </div>
-        {cars.length > 0 && <section><h2 className="sv-h">Pilihan mobil</h2><div className="grid">{cars.slice(0, 3).map((c) => <CarCard key={c.id} c={c} s={s} />)}</div>
-          <p className="ctr"><Link className="lnk" href="/armada">Lihat semua armada</Link></p></section>}
         <section><h2 className="sv-h">Layanan lainnya</h2>
           <div className="svc">{SERVICES.filter((x) => x.slug !== v.slug).map((x) => (
             <Link key={x.slug} href={`/layanan/${x.slug}`} className="svc-i"><span className="ic"><Icon n={x.icon} size={22} /></span><h3>{x.title}</h3><p>{x.short}</p></Link>))}</div></section>

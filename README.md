@@ -6,7 +6,7 @@ Data (mobil, harga, artikel, pengaturan) disimpan di Firebase Firestore. Semua f
 1. https://console.firebase.google.com > buat project > tambahkan **Web app**, salin config ke Environment Variables (lihat `.env.example`).
 2. **Firestore Database**: Create database (production, region asia-southeast2/Jakarta).
 3. **Authentication > Sign-in method**: aktifkan Email/Password. Di tab Users tambah 1 user admin, salin **User UID**. Di Settings > User actions matikan "Enable create (sign-up)".
-4. Buka `firestore.rules`, ganti `GANTI_UID_ADMIN` dengan UID admin, salin ke tab **Rules** Firestore, lalu Publish.
+4. Buka `firestore.rules` (sekarang juga mengizinkan koleksi `units` untuk data layanan), ganti `GANTI_UID_ADMIN` dengan UID admin, salin ke tab **Rules** Firestore, lalu Publish.
 (Firebase Storage tidak dipakai lagi, jadi tidak perlu paket Blaze.)
 
 ## 2. Cloudinary (semua foto)
@@ -33,6 +33,7 @@ git push -u origin main
 
 ## 5. Admin
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
+Tab "Our Service": tambah unit Car Wedding (nama, deskripsi, harga, foto), unit Airport Transfer (foto + keterangan), dan paket Tour Sumatera (nama, durasi, deskripsi, harga, foto).
 Tab "No HP, WA & Alamat" juga untuk: Instagram, TikTok, kata kunci peta, dan gambar preview link.
 Teks halaman Our Service ada di `lib/services.js`.
 

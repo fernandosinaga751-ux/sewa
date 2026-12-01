@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { priceList, minPrice, rp, waLink, carImgs } from '@/lib/utils';
 import { Icon } from './icons';
+import Slider from './Slider';
 
 export function JsonLd({ data }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
@@ -85,5 +86,29 @@ export function CarScene() {
         ))}
       </svg>
     </div>
+  );
+}
+
+// Kartu unit untuk halaman Our Service (Car Wedding, Airport Transfer, Tour Sumatera)
+export function UnitCard({ u, s, svc }) {
+  const isTour = svc.slug === 'tour-sumatera';
+  const isAir = svc.slug === 'airport-transfer';
+  const label = u.name || svc.title;
+  const msg = isAir
+    ? `Halo, saya ingin pesan airport transfer${u.desc ? ` (unit: ${u.desc.slice(0, 60)})` : ''}`
+    : isTour ? `Halo, saya tertarik dengan paket tour ${u.name}` : `Halo, saya ingin sewa mobil pengantin ${u.name}`;
+  return (
+    <article className="car unit">
+      <Slider imgs={carImgs(u)} alt={`${svc.title} ${label}`} compact />
+      <div className="car-b">
+        {u.name && <h3>{u.name}</h3>}
+        {isTour && u.duration && <p className="dur"><Icon n="clock" size={16} />{u.duration}</p>}
+        {u.desc && <p className="ud">{u.desc}</p>}
+        <div className="car-f">
+          {!isAir && <p className="pr">{u.price ? <><small>Harga</small><b>{rp(u.price)}</b></> : <b>Hubungi kami</b>}</p>}
+          <a className="btn wa" href={waLink(s, msg)} target="_blank" rel="noopener"><Icon n="wa" size={18} />{isAir ? 'Hubungi WA' : isTour ? 'Tanya paket ini' : 'Pesan via WhatsApp'}</a>
+        </div>
+      </div>
+    </article>
   );
 }

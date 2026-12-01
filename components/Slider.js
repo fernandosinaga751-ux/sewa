@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 
-export default function Slider({ imgs, alt }) {
+export default function Slider({ imgs, alt, compact }) {
   const n = imgs.length;
   const [i, setI] = useState(0);
   const hover = useRef(false);
@@ -23,7 +23,7 @@ export default function Slider({ imgs, alt }) {
   if (!n) return <div className="sl"><div className="ph" aria-hidden="true"><Icon n="car" size={72} /></div></div>;
 
   return (
-    <div className="slw">
+    <div className={`slw${compact ? ' cp' : ''}`}>
       <div className="sl" role="group" aria-roledescription="carousel" aria-label={`Foto ${alt}`}
         onMouseEnter={() => (hover.current = true)} onMouseLeave={() => (hover.current = false)}
         onTouchStart={(e) => { x0.current = e.touches[0].clientX; hover.current = true; }}
@@ -31,7 +31,7 @@ export default function Slider({ imgs, alt }) {
         <div className="sl-t" style={{ transform: `translateX(-${i * 100}%)` }}>
           {imgs.map((u, k) => (
             <div className="sl-s" key={u} aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} dari ${n}`}>
-              <Image src={u} alt={k === 0 ? alt : `${alt}, foto ${k + 1}`} fill sizes="(max-width:860px) 100vw, 620px" priority={k === 0} style={{ objectFit: 'cover' }} />
+              <Image src={u} alt={k === 0 ? alt : `${alt}, foto ${k + 1}`} fill  sizes={compact ? '(max-width:700px) 100vw, 380px' : '(max-width:860px) 100vw, 620px'} priority={k === 0} style={{ objectFit: 'cover' }} />
             </div>
           ))}
         </div>
@@ -41,7 +41,7 @@ export default function Slider({ imgs, alt }) {
           <span className="sl-c">{i + 1} / {n}</span>
         </>}
       </div>
-      {n > 1 && (
+      {n > 1 && !compact && (
         <div className="sl-th">
           {imgs.map((u, k) => (
             <button key={u} className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Lihat foto ${k + 1}`} aria-current={k === i}>
