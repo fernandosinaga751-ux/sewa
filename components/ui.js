@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { priceList, minPrice, rp, waLink, carImgs } from '@/lib/utils';
 import { Icon } from './icons';
 import Slider from './Slider';
+import PhotoGrid from './PhotoGrid';
 
 export function JsonLd({ data }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
@@ -99,6 +100,17 @@ export function UnitCard({ u, s, svc }) {
   const msg = isAir
     ? `Halo, saya ingin pesan airport transfer${u.desc ? ` (unit: ${u.desc.slice(0, 60)})` : ''}`
     : isTour ? `Halo, saya tertarik dengan paket tour ${u.name}` : `Halo, saya ingin sewa mobil pengantin ${u.name}`;
+  if (isAir) {
+    return (
+      <article className="car unit air">
+        <div className="air-p"><PhotoGrid imgs={carImgs(u)} alt={`${svc.title} ${label}`} /></div>
+        <div className="car-b">
+          {u.desc && <p className="ud">{u.desc}</p>}
+          <div className="car-f"><a className="btn wa" href={waLink(s, msg)} target="_blank" rel="noopener"><Icon n="wa" size={18} />Hubungi WA</a></div>
+        </div>
+      </article>
+    );
+  }
   return (
     <article className="car unit">
       <Slider imgs={carImgs(u)} alt={`${svc.title} ${label}`} compact />

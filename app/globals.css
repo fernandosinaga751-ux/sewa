@@ -254,3 +254,17 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
 
 /* urutan lapisan hero: langit < matahari < bukit & jalan < mobil & teks */
 .hero-in{z-index:auto}.hero-t{position:relative;z-index:3}.scene{z-index:auto}.sun{z-index:0}.carx{z-index:3}
+
+/* galeri foto lanskap (Airport Transfer) */
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.air-p{padding:12px 12px 0}
+.gal{display:grid;gap:10px}
+.pg-c{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:16px;overflow:hidden;background:#0a2a26;cursor:zoom-in;isolation:isolate}
+.pg-bg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(18px) brightness(.85);transform:scale(1.1);z-index:-1}
+.pg-c img{transition:transform .5s var(--ease)}.pg-c:hover img{transform:scale(1.03)}
+.pg-s{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:10px}.pg-s .pg-c{border-radius:12px}
+@media(max-width:560px){.pg-s{grid-template-columns:repeat(min(var(--n),3),1fr)}}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(5,20,18,.92);display:grid;place-items:center;padding:56px 16px;cursor:zoom-out}
+.lb img{max-width:94vw;max-height:84vh;border-radius:12px;cursor:default;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lb-x{position:absolute;top:14px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.lb-c{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(255,255,255,.14);padding:4px 14px;border-radius:99px;font-size:13px;font-weight:700}

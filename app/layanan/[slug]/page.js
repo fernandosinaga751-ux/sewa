@@ -33,7 +33,7 @@ export default async function Layanan({ params }) {
         <nav className="crumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/layanan">Our Service</Link><span>/</span><span>{v.title}</span></nav>
         <section>
           <h2 className="sv-h" style={{ marginTop: 8 }}>{v.unitsTitle}</h2>
-          {units.length ? <div className="grid">{units.map((u) => <UnitCard key={u.id} u={u} s={s} svc={v} />)}</div> : <p className="empty">{v.empty}</p>}
+          {units.length ? <div className={`grid${v.slug === 'airport-transfer' ? ' wide' : ''}`}>{units.map((u) => <UnitCard key={u.id} u={u} s={s} svc={v} />)}</div> : <p className="empty">{v.empty}</p>}
         </section>
         <div className="sv" style={{ marginTop: 48 }}>
           <div className="sv-t">

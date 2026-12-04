@@ -214,6 +214,7 @@ export default function Admin() {
           {f.service === 'tour-sumatera' && <div><label>Durasi (contoh: 3 Hari 2 Malam)</label><input value={f.duration} onChange={(e) => set('duration', e.target.value)} /></div>}
           <div><label>{f.service === 'airport-transfer' ? 'Keterangan unit' : f.service === 'tour-sumatera' ? 'Deskripsi paket / rute' : 'Deskripsi'}</label><textarea rows="5" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
           {f.service !== 'airport-transfer' && <div><label>Harga (Rp, kosongkan jika ingin tampil "Hubungi kami")</label><input type="number" value={f.price} onChange={(e) => set('price', e.target.value)} /></div>}
+          {f.service === 'airport-transfer' && <p className="m">Foto lanskap (wide) ditampilkan utuh tanpa terpotong. Foto pertama menjadi foto besar, foto lainnya jadi deretan kecil di bawahnya.</p>}
           {photosInput()}
           <div className="acts"><button className="btn" onClick={saveUnit}>Simpan</button><button className="chip" onClick={() => setF(null)}>Batal</button></div>
         </div>
