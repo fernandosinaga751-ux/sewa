@@ -44,7 +44,10 @@ Teks halaman Our Service ada di `lib/services.js`.
 - **Google Ads**: setelah logo dan gambar preview disimpan, admin menampilkan tautan aset siap pakai (logo 1:1 dan 4:1, gambar 1.91:1 dan 1:1). Di Google Ads buka Aset > Logo dan Nama bisnis, lalu unggah gambar tsb dan isi nama bisnis "Sewa Mobil Di Medan".
 - Google yang memutuskan kapan nama situs dan favicon tampil di hasil pencarian. Biasanya beberapa hari sampai beberapa minggu setelah halaman diindeks ulang. Percepat dengan Search Console > URL Inspection > Request Indexing untuk beranda.
 
-## 7. SEO setelah online
+## 7. Efek parallax beranda
+Efek gerak saat scroll ada di `components/ScrollFX.js` (memakai atribut `data-par`/`data-parx` di `app/page.js`). Efek otomatis mati bagi pengunjung yang mengaktifkan "kurangi gerakan" di perangkatnya, dan dikurangi di layar HP.
+
+## 8. SEO setelah online
 1. Daftarkan domain di Google Search Console, isi `NEXT_PUBLIC_GSC_VERIFICATION`, submit `/sitemap.xml`.
 2. Buat Google Business Profile dengan nama, alamat, nomor yang sama persis dengan website.
 3. Isi foto asli tiap mobil, harga semua paket, dan tulis artikel rutin.

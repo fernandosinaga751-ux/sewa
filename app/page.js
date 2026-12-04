@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { getCars, getPosts, getSettings } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
-import { waLink, tel, tgl } from '@/lib/utils';
+import Image from 'next/image';
+import { waLink, tel, tgl, carImgs } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 
 export const revalidate = 60;
@@ -25,17 +26,30 @@ const WHY = [
   ['tag', 'Harga terbuka', 'Setiap paket punya harga yang tertera di halaman mobil.'],
   ['clock', 'Respon cepat', 'Tanya ketersediaan kapan saja lewat WhatsApp.'],
 ];
+const WORDS = ['Lepas Kunci', 'Dengan Sopir', 'All Inclusive', 'Car Wedding', 'Airport Transfer', 'Tour Sumatera'];
 
 export default async function Home() {
   const [s, cars, posts] = await Promise.all([getSettings(), getCars(), getPosts()]);
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
+  const bg = cars.map(carImgs).find((a) => a.length)?.[0];
   const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   return (
     <>
       <JsonLd data={ld} />
-      <section className="hero">
+
+      <section className="hero" data-pz data-pzm="top">
+        <div className="sky" aria-hidden="true">
+          <div className="dots" data-par="0.3" />
+          <div className="cloud a" data-par="0.32" data-parx="0.06" />
+          <div className="cloud b" data-par="0.22" data-parx="-0.05" />
+          <div className="cloud c" data-par="0.28" data-parx="0.04" />
+        </div>
+        <div className="hills" aria-hidden="true">
+          <svg viewBox="0 0 1280 160" preserveAspectRatio="none" className="h1" data-par="0.1"><path d="M0 160V90Q90 20 190 70T380 60T590 95T800 40T1010 85T1280 35V160Z" /></svg>
+          <svg viewBox="0 0 1280 160" preserveAspectRatio="none" className="h2" data-par="0.05"><path d="M0 160V115Q120 70 240 105T470 95T700 120T940 80T1280 110V160Z" /></svg>
+        </div>
         <div className="w hero-in">
-          <div className="hero-t">
+          <div className="hero-t" data-par="-0.12">
             <h1>
               <span className="ln"><span style={{ '--d': '0ms' }}>Sewa Mobil</span></span>
               <span className="ln"><span style={{ '--d': '120ms' }}>Di Medan</span></span>
@@ -52,6 +66,11 @@ export default async function Home() {
         </div>
         <div className="road" aria-hidden="true" />
       </section>
+
+      <div className="mq" data-pz aria-hidden="true">
+        <div className="mq-r" data-parx="0.35">{[...WORDS, ...WORDS].map((w, i) => <span key={i}>{w}</span>)}</div>
+        <div className="mq-r f" data-parx="-0.35">{[...WORDS, ...WORDS].reverse().map((w, i) => <span key={i}>{w}</span>)}</div>
+      </div>
 
       <section className="w sec">
         <h2>Empat cara sewa, harga jelas di setiap mobil</h2>
@@ -72,6 +91,17 @@ export default async function Home() {
         <div className="sh2"><h2>Armada sewa mobil Medan</h2><Link className="lnk" href="/armada">Semua armada</Link></div>
         <div className="grid">{cars.slice(0, 6).map((c) => <CarCard key={c.id} c={c} s={s} />)}</div>
         {!cars.length && <p className="empty">Armada segera hadir. Hubungi kami untuk informasi unit yang tersedia.</p>}
+      </section>
+
+      <section className="pb" data-pz>
+        <div className="pb-img" data-par="0.2" aria-hidden="true">
+          {bg ? <Image src={bg} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }} /> : <div className="pb-fb"><span /></div>}
+        </div>
+        <div className="pb-in">
+          <h2>Perjalanan nyaman, tanpa repot</h2>
+          <p>Dari urusan kota sampai perjalanan jauh keliling Sumatera Utara, tinggal pilih mobil dan paketnya.</p>
+          <a className="btn wa" href={wa} target="_blank" rel="noopener"><Icon n="wa" size={18} />Tanya ketersediaan</a>
+        </div>
       </section>
 
       <section className="w sec">
@@ -105,7 +135,8 @@ export default async function Home() {
           </article>))}</div>
       </section>}
 
-      <section className="w sec"><div className="cta">
+      <section className="w sec"><div className="cta" data-pz>
+        <span className="o1" data-par="0.25" aria-hidden="true" /><span className="o2" data-par="-0.2" aria-hidden="true" />
         <h2>Siap berangkat? Pesan sekarang</h2><p>Konfirmasi cepat melalui WhatsApp.</p>
         <a className="btn wa" href={wa} target="_blank" rel="noopener"><Icon n="wa" size={18} />Chat WhatsApp</a>
       </div></section>

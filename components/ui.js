@@ -65,7 +65,8 @@ export function Body({ text }) {
 export function CarScene() {
   return (
     <div className="scene" aria-hidden="true">
-      <div className="sun" />
+      <div className="sun" data-par="0.14" />
+      <div className="carx" data-parx="0.22">
       <svg viewBox="0 0 520 214" className="carsvg">
         <path d="M30 168 L28 112 Q28 92 52 84 L96 66 Q104 62 118 62 L300 62 Q330 62 352 84 L398 108 L462 116 Q490 122 494 144 L496 164 Q496 168 490 168 Z" fill="#f2f5f2" />
         <path d="M72 108 L88 80 Q94 72 106 72 L190 72 L190 108 Z" fill="#0e3b36" />
@@ -85,6 +86,7 @@ export function CarScene() {
           </g>
         ))}
       </svg>
+      </div>
     </div>
   );
 }

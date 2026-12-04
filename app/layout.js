@@ -6,6 +6,7 @@ import { getSettings } from '@/lib/data';
 import { SITE, tel, waLink, socialUrl, cldUrl, OG_T, mapLink } from '@/lib/utils';
 import { JsonLd } from '@/components/ui';
 import Header from '@/components/Header';
+import ScrollFX from '@/components/ScrollFX';
 import { Icon } from '@/components/icons';
 import { SERVICES } from '@/lib/services';
 
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }) {
         <JsonLd data={site} />
         <JsonLd data={ld} />
         <Header wa={wa} phone={s.phone1} brand={s.siteName} logo={s.logo ? cldUrl(s.logo, 'c_pad,w_96,h_96,b_transparent,f_png') : ''} />
+        <ScrollFX />
         <main>{children}</main>
         <footer className="foot">
           <div className="w ft">
