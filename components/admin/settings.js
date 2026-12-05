@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
@@ -9,8 +9,15 @@ import { Field, Head, PhotoPicker, useSaver } from './kit';
 
 const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
 
-export default function SettingsPanel({ d, reload, notify }) {
-  const [tab, setTab] = useState('kontak');
+const pick = (s) => JSON.stringify({
+  name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
+  siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
+  currencies: s.currencies.map((c) => ({ code: String(c.code).trim().toUpperCase(), symbol: String(c.symbol).trim() || String(c.code).trim().toUpperCase(), name: String(c.name).trim() })),
+});
+
+export default function SettingsPanel({ d, reload, notify, intent, clearIntent }) {
+  const [tab, setTab] = useState(intent?.tab || 'kontak');
+  useEffect(() => { if (intent) { if (intent.tab) setTab(intent.tab); clearIntent(); } }, [intent]); // eslint-disable-line
   const [s, setS] = useState({ ...d.s, types: [...d.s.types], currencies: d.s.currencies.map((c) => ({ ...c })) });
   const [logoF, setLogoF] = useState([]);
   const [ogF, setOgF] = useState([]);
@@ -26,14 +33,13 @@ export default function SettingsPanel({ d, reload, notify }) {
     if (!s.types.length) { setTab('jenis'); throw new Error('Minimal 1 jenis mobil'); }
     const logo = logoF[0] ? await toCloud(logoF[0]) : s.logo || '';
     const ogImage = ogF[0] ? await toCloud(ogF[0]) : s.ogImage || '';
-    await setDoc(doc(db, 'settings', 'site'), {
-      name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
-      siteName: s.siteName, homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', logo, ogImage, types: s.types,
-      currencies: s.currencies.map((c, i) => ({ code: codes[i], symbol: c.symbol.trim() || codes[i], name: c.name.trim() })),
-    });
-    setLogoF([]); setOgF([]); setS({ ...s, logo, ogImage });
+    const payload = JSON.parse(pick({ ...s, logo, ogImage }));
+    await setDoc(doc(db, 'settings', 'site'), payload);
+    setLogoF([]); setOgF([]); setS({ ...s, ...payload });
   }, 'Pengaturan tersimpan');
 
+  const dirty = pick(s) !== pick(d.s) || logoF.length > 0 || ogF.length > 0;
+  const reset = () => { setS({ ...d.s, types: [...d.s.types], currencies: d.s.currencies.map((c) => ({ ...c })) }); setLogoF([]); setOgF([]); };
   const curMove = (i, dir) => { const a = [...s.currencies]; const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set('currencies', a); };
   const curSet = (i, patch) => set('currencies', s.currencies.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const addType = () => { const t = newType.trim(); if (t && !s.types.includes(t)) set('types', [...s.types, t]); setNewType(''); };
@@ -90,7 +96,7 @@ export default function SettingsPanel({ d, reload, notify }) {
           <div className="ad-lk"><input placeholder="Tambah jenis, misalnya Elf" value={newType} onChange={(e) => setNewType(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addType()} /><button type="button" className="ad-btn sm" onClick={addType}>Tambah</button></div>
         </>}
       </section>
-      <div className="ad-savebar"><span>Perubahan belum tersimpan sampai Anda menekan tombol.</span><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
+      {dirty && <div className="ad-dirty" role="status"><span><i />Ada perubahan yang belum disimpan</span><div><button className="ad-btn ghost-w sm" onClick={reset} disabled={busy}>Batalkan</button><button className="ad-btn sm" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan perubahan'}</button></div></div>}
     </>
   );
 }

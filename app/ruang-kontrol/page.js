@@ -9,6 +9,8 @@ import Shell from '@/components/admin/Shell';
 import { Overview, CarsPanel, ServicesPanel, PostsPanel } from '@/components/admin/panels';
 import ToursPanel from '@/components/admin/tours';
 import SettingsPanel from '@/components/admin/settings';
+import Palette from '@/components/admin/Palette';
+import { ConfirmHost } from '@/components/admin/kit';
 
 async function fetchAll() {
   const g = async (c) => (await getDocs(collection(db, c))).docs.map((x) => ({ id: x.id, ...x.data() }));
@@ -57,6 +59,20 @@ export default function Admin() {
   const [view, setView] = useState('overview');
   const [toast, setToast] = useState(null);
   const [loadErr, setLoadErr] = useState('');
+  const [intent, setIntent] = useState(null);
+  const [pal, setPal] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try { const v = localStorage.getItem('ad-theme'); if (v) return v; return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  });
+  const go = useCallback((v, it) => { setView(v); setIntent(it ? { ...it, k: Date.now() } : null); window.scrollTo({ top: 0 }); }, []);
+  const clearIntent = useCallback(() => setIntent(null), []);
+  const toggleTheme = useCallback(() => setTheme((v) => (v === 'dark' ? 'light' : 'dark')), []);
+  useEffect(() => { try { localStorage.setItem('ad-theme', theme); } catch (e) { /* abaikan */ } }, [theme]);
+  useEffect(() => {
+    const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((v) => !v); } };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
 
   const notify = useCallback((msg, type = 'ok') => { setToast({ msg, type, k: Date.now() }); }, []);
   const reload = useCallback(async () => { setD(await fetchAll()); }, []);
@@ -68,12 +84,12 @@ export default function Admin() {
   if (user === undefined) return <div className="ad-boot"><div className="ad-spin" /></div>;
   if (!user) return <Login />;
 
-  const p = { d, reload, notify };
+  const p = { d, reload, notify, intent, clearIntent };
   return (
-    <Shell view={view} setView={setView} user={user} brand={d?.s.siteName || 'Admin'} onLogout={() => signOut(getAuth(app))}>
+    <Shell view={view} setView={go} user={user} brand={d?.s.siteName || 'Admin'} onLogout={() => signOut(getAuth(app))} onSearch={() => setPal(true)} theme={theme} setTheme={setTheme}>
       {!d ? (loadErr ? <p className="ad-err">{loadErr}</p> : <div className="ad-skel"><i /><i /><i /></div>) : (
         <div key={view} className="ad-view">
-          {view === 'overview' && <Overview d={d} go={setView} />}
+          {view === 'overview' && <Overview d={d} go={go} user={user} />}
           {view === 'cars' && <CarsPanel {...p} />}
           {view === 'services' && <ServicesPanel {...p} />}
           {view === 'tours' && <ToursPanel {...p} />}
@@ -81,6 +97,8 @@ export default function Admin() {
           {view === 'settings' && <SettingsPanel {...p} />}
         </div>
       )}
+      {d && <Palette open={pal} onClose={() => setPal(false)} d={d} go={go} toggleTheme={toggleTheme} />}
+      <ConfirmHost />
       {toast && <div className={`ad-toast ${toast.type}`} role="status" key={toast.k}><Icon n={toast.type === 'ok' ? 'check' : 'close'} size={18} />{toast.msg}</div>}
     </Shell>
   );

@@ -1,62 +1,124 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
 import { PRICE, slugify, minPrice, rp, carImgs, tgl } from '@/lib/utils';
 import { Icon } from '@/components/icons';
-import { Field, Head, Empty, Drawer, PhotoPicker, useSaver } from './kit';
+import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
 const iso = () => new Date().toISOString();
 const SV = { 'car-wedding': 'Car Wedding', 'airport-transfer': 'Airport Transfer' };
-
+const SVN = { ...SV, 'tour-sumatera': 'Paket Tour' };
+const readLS = (k, f) => { try { return localStorage.getItem(k) || f; } catch (e) { return f; } };
+const ago = (t) => {
+  const s = (Date.now() - new Date(t)) / 1000;
+  if (!(s >= 0)) return tgl(t);
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} mnt lalu`;
+  if (s < 86400) return `${Math.round(s / 3600)} jam lalu`;
+  if (s < 2592000) return `${Math.round(s / 86400)} hari lalu`;
+  return tgl(t);
+};
 const Thumb = ({ src }) => <div className="ad-tn">{src ? <img src={src} alt="" /> : <Icon n="img" size={22} />}</div>;
 
-// ---------- Ringkasan ----------
-export function Overview({ d, go }) {
+// ---------- Ringkasan (bento) ----------
+const TOOLS = [
+  ['Cloudinary', 'Kelola foto', 'https://console.cloudinary.com/'],
+  ['Firebase', 'Data & login', 'https://console.firebase.google.com/'],
+  ['Vercel', 'Deploy & domain', 'https://vercel.com/dashboard'],
+  ['Search Console', 'Performa Google', 'https://search.google.com/search-console'],
+  ['Google Business', 'Profil di Maps', 'https://business.google.com/'],
+];
+export function Overview({ d, go, user }) {
   const tours = d.units.filter((u) => u.service === 'tour-sumatera');
   const others = d.units.length - tours.length;
   const s = d.s;
+  const noPhoto = d.cars.filter((c) => !carImgs(c).length).length;
+  const noPrice = d.cars.filter((c) => !minPrice(c)).length;
   const checks = [
-    ['Logo sudah diunggah', !!s.logo, 'settings'],
-    ['Gambar preview link sudah diunggah', !!s.ogImage, 'settings'],
-    ['Judul & deskripsi beranda untuk Google diisi', !!(s.homeTitle && s.homeDesc), 'settings'],
-    ['Instagram atau TikTok diisi', !!(s.instagram || s.tiktok), 'settings'],
-    ['Semua mobil punya harga', d.cars.length > 0 && d.cars.every((c) => minPrice(c) > 0), 'cars'],
-    ['Semua mobil punya foto', d.cars.length > 0 && d.cars.every((c) => carImgs(c).length), 'cars'],
-    ['Ada minimal 1 paket tour', tours.length > 0, 'tours'],
-    ['Ada minimal 1 artikel', d.posts.length > 0, 'posts'],
+    ['Unggah logo', !!s.logo, 'settings', { tab: 'brand' }],
+    ['Unggah gambar preview link', !!s.ogImage, 'settings', { tab: 'brand' }],
+    ['Isi judul & deskripsi beranda untuk Google', !!(s.homeTitle && s.homeDesc), 'settings', { tab: 'brand' }],
+    ['Isi Instagram atau TikTok', !!(s.instagram || s.tiktok), 'settings', { tab: 'sosial' }],
+    ['Semua mobil punya harga', d.cars.length > 0 && noPrice === 0, 'cars'],
+    ['Semua mobil punya foto', d.cars.length > 0 && noPhoto === 0, 'cars'],
+    ['Buat minimal 1 paket tour', tours.length > 0, 'tours', { action: 'new' }],
+    ['Tulis minimal 1 artikel', d.posts.length > 0, 'posts', { action: 'new' }],
   ];
   const done = checks.filter((c) => c[1]).length;
   const pct = Math.round((done / checks.length) * 100);
-  const stats = [['Mobil', d.cars.length, 'car', 'cars'], ['Paket tour', tours.length, 'compass', 'tours'], ['Unit layanan', others, 'heart', 'services'], ['Artikel', d.posts.length, 'doc', 'posts']];
+  const hr = new Date().getHours();
+  const hello = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 19 ? 'Selamat sore' : 'Selamat malam';
+  const byType = d.s.types.map((t) => [t, d.cars.filter((c) => c.type === t).length]);
+  const max = Math.max(1, ...byType.map((x) => x[1]));
+  const stats = [
+    ['Mobil', d.cars.length, 'car', 'cars', noPhoto || noPrice ? `${noPhoto} tanpa foto, ${noPrice} tanpa harga` : 'Semua lengkap'],
+    ['Paket tour', tours.length, 'compass', 'tours', tours.length ? `${tours.filter((t) => t.itinerary?.length).length} punya itinerary` : 'Belum ada paket'],
+    ['Unit layanan', others, 'heart', 'services', 'Car Wedding & Airport'],
+    ['Artikel', d.posts.length, 'doc', 'posts', d.posts[0] ? `Terbaru ${ago(d.posts[0].date)}` : 'Belum ada artikel'],
+  ];
+  const icFor = (u) => (u.service === 'tour-sumatera' ? 'compass' : u.service === 'car-wedding' ? 'heart' : 'plane');
+  const recent = [
+    ...d.posts.map((p) => ({ ic: 'doc', t: p.title, sub: 'Artikel', when: p.date, to: ['posts', { action: 'edit', id: p.id }] })),
+    ...d.units.map((u) => ({ ic: icFor(u), t: u.name || (u.desc || 'Unit').slice(0, 44), sub: SVN[u.service], when: u.created, to: [u.service === 'tour-sumatera' ? 'tours' : 'services', { action: 'edit', id: u.id, svc: u.service }] })),
+  ].filter((x) => x.when).sort((a, b) => String(b.when).localeCompare(String(a.when))).slice(0, 6);
   return (
-    <>
-      <div className="ad-hero">
-        <div><h2>Selamat datang kembali</h2><p>Kelola armada, harga, paket tour, artikel, dan pengaturan website dari satu tempat. Perubahan tampil di website dalam sekitar 1 menit.</p>
-          <div className="ad-qa"><button className="ad-btn" onClick={() => go('cars')}><Icon n="plus" size={17} />Tambah mobil</button><button className="ad-btn ghost-w" onClick={() => go('tours')}>Tambah paket tour</button><button className="ad-btn ghost-w" onClick={() => go('posts')}>Tulis artikel</button></div></div>
-        <div className="ad-ring" style={{ '--p': pct }}><b>{pct}%</b><small>kelengkapan</small></div>
-      </div>
-      <div className="ad-stats">{stats.map(([n, v, i, k]) => <button key={n} className="ad-stat" onClick={() => go(k)}><span><Icon n={i} size={22} /></span><b>{v}</b><small>{n}</small></button>)}</div>
-      <section className="ad-card">
-        <h3>Kelengkapan website</h3><p className="ad-sub">Lengkapi daftar ini agar website lebih menjual dan mudah ditemukan di Google.</p>
-        <ul className="ad-chk">{checks.map(([t, ok, k]) => (
-          <li key={t} className={ok ? 'ok' : ''}><span>{ok ? <Icon n="check" size={16} /> : null}</span><p>{t}</p>{!ok && <button className="ad-btn sm ghost" onClick={() => go(k)}>Atur</button>}</li>
+    <div className="ad-bento">
+      <section className="ad-hero b-hero">
+        <div>
+          <h2>{hello}, {(user.email || 'admin').split('@')[0]}</h2>
+          <p>Kelola armada, harga, paket tour, artikel, dan pengaturan website dari satu tempat. Perubahan tampil di website dalam sekitar 1 menit.</p>
+          <div className="ad-qa"><button className="ad-btn" onClick={() => go('cars', { action: 'new' })}><Icon n="plus" size={17} />Tambah mobil</button><button className="ad-btn ghost-w" onClick={() => go('tours', { action: 'new' })}>Paket tour</button><button className="ad-btn ghost-w" onClick={() => go('posts', { action: 'new' })}>Artikel</button></div>
+        </div>
+        <div className="ad-ring" style={{ '--p': pct }}><b>{pct}%</b><small>lengkap</small></div>
+      </section>
+      {stats.map(([n, v, i, k, cap]) => (
+        <button key={n} className="ad-stat" onClick={() => go(k)}>
+          <span><Icon n={i} size={20} /></span><small>{n}</small><b>{v}</b><em>{cap}</em>
+        </button>
+      ))}
+      <section className="ad-card b-type">
+        <h3>Armada per jenis</h3><p className="ad-sub">Jumlah mobil di tiap kategori.</p>
+        <div className="ad-bars">{byType.map(([t, n]) => <div key={t}><span>{t}</span><div><i style={{ width: `${(n / max) * 100}%` }} /></div><b>{n}</b></div>)}</div>
+      </section>
+      <section className="ad-card b-recent">
+        <h3>Aktivitas terbaru</h3><p className="ad-sub">Paket, unit, dan artikel yang baru ditambahkan.</p>
+        {recent.length ? <ul className="ad-act">{recent.map((r, i) => <li key={i}><button onClick={() => go(...r.to)}><span><Icon n={r.ic} size={17} /></span><div><b>{r.t}</b><small>{r.sub}</small></div><time>{ago(r.when)}</time></button></li>)}</ul> : <p className="ad-muted">Belum ada aktivitas.</p>}
+      </section>
+      <section className="ad-card b-chk">
+        <h3>Kelengkapan website</h3><p className="ad-sub">{done} dari {checks.length} langkah selesai. Lengkapi agar website lebih menjual dan mudah ditemukan di Google.</p>
+        <ul className="ad-chk">{checks.map(([t, ok, k, it]) => (
+          <li key={t} className={ok ? 'ok' : ''}><span>{ok ? <Icon n="check" size={14} /> : null}</span><p>{t}</p>{!ok && <button className="ad-btn sm ghost" onClick={() => go(k, it)}>Atur</button>}</li>
         ))}</ul>
       </section>
-    </>
+      <section className="ad-card b-tools">
+        <h3>Pintasan</h3><p className="ad-sub">Buka layanan yang Anda pakai.</p>
+        <div className="ad-tools">{TOOLS.map(([n, c, u]) => <a key={n} href={u} target="_blank" rel="noopener"><div><b>{n}</b><small>{c}</small></div><Icon n="ext" size={16} /></a>)}</div>
+      </section>
+    </div>
   );
 }
 
 // ---------- Armada & Harga ----------
-export function CarsPanel({ d, reload, notify }) {
+export function CarsPanel({ d, reload, notify, intent, clearIntent }) {
   const [q, setQ] = useState('');
+  const [view, setView] = useState(() => readLS('ad-cars-view', 'table'));
+  const [sort, setSort] = useState({ k: 'name', dir: 1 });
   const [f, setF] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, run] = useSaver(notify, reload);
-  const list = d.cars.filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
+  useEffect(() => { try { localStorage.setItem('ad-cars-view', view); } catch (e) { /* abaikan */ } }, [view]);
+  const val = (c) => (sort.k === 'price' ? minPrice(c) || 1e12 : sort.k === 'type' ? c.type : c.name.toLowerCase());
+  const list = d.cars.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (val(a) > val(b) ? 1 : -1) * sort.dir);
   const open = (c) => { setFiles([]); setF(c ? { ...c, imgs: carImgs(c), prices: { ...c.prices } } : { name: '', type: d.s.types[0], seats: 7, trans: 'Manual/Matic', desc: '', imgs: [], prices: {} }); };
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.action === 'new') open(null);
+    if (intent.action === 'edit') { const c = d.cars.find((x) => x.id === intent.id); if (c) open(c); }
+    clearIntent();
+  }, [intent]); // eslint-disable-line
   const set = (k, v) => setF({ ...f, [k]: v });
+  const sortBy = (k) => setSort(sort.k === k ? { k, dir: -sort.dir } : { k, dir: 1 });
   const save = async () => {
     const ok = await run(async () => {
       if (!f.name?.trim()) throw new Error('Nama mobil wajib diisi');
@@ -68,20 +130,37 @@ export function CarsPanel({ d, reload, notify }) {
     }, 'Mobil tersimpan');
     if (ok) setF(null);
   };
-  const del = (c) => confirm(`Hapus ${c.name}?`) && run(() => deleteDoc(doc(db, 'cars', c.id)), 'Mobil dihapus');
+  const del = async (c) => { if (await ask({ title: `Hapus ${c.name}?`, text: 'Mobil ini akan hilang dari website. Tindakan ini tidak bisa dibatalkan.', ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'cars', c.id)), 'Mobil dihapus'); };
+  const Sh = ({ k, children }) => <th><button className="ad-sh" onClick={() => sortBy(k)}>{children}<Icon n="sort" size={13} /></button></th>;
+  const card = (c) => (
+    <article className="ad-item" key={c.id}>
+      <div className="ad-im">{carImgs(c)[0] ? <img src={carImgs(c)[0]} alt="" /> : <Icon n="car" size={34} />}<span className="ad-tag">{c.type}</span></div>
+      <div className="ad-ib"><h3>{c.name}</h3><p>{c.seats} kursi · {c.trans}</p><p className="ad-price">{minPrice(c) ? `Mulai ${rp(minPrice(c))}` : 'Harga belum diisi'}</p></div>
+      <div className="ad-ia"><button className="ad-btn sm ghost" onClick={() => open(c)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(c)} aria-label={`Hapus ${c.name}`}><Icon n="trash" size={15} /></button></div>
+    </article>
+  );
   return (
     <>
-      <Head title="Armada & Harga" desc="Daftar mobil beserta harga untuk empat paket sewa.">
+      <Head title="Armada & Harga" desc={`${d.cars.length} mobil. Atur harga untuk empat paket sewa.`}>
         <div className="ad-search"><Icon n="search" size={17} /><input placeholder="Cari mobil" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="ad-vt" role="group" aria-label="Tampilan"><button className={view === 'table' ? 'on' : ''} onClick={() => setView('table')} aria-label="Tampilan tabel"><Icon n="list" size={17} /></button><button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')} aria-label="Tampilan kartu"><Icon n="grid" size={17} /></button></div>
         <button className="ad-btn" onClick={() => open(null)}><Icon n="plus" size={17} />Tambah mobil</button>
       </Head>
-      {list.length ? (
-        <div className="ad-grid">{list.map((c) => (
-          <article className="ad-item" key={c.id}>
-            <div className="ad-im">{carImgs(c)[0] ? <img src={carImgs(c)[0]} alt="" /> : <Icon n="car" size={34} />}<span className="ad-tag">{c.type}</span></div>
-            <div className="ad-ib"><h3>{c.name}</h3><p>{c.seats} kursi · {c.trans}</p><p className="ad-price">{minPrice(c) ? `Mulai ${rp(minPrice(c))}` : 'Harga belum diisi'}</p></div>
-            <div className="ad-ia"><button className="ad-btn sm ghost" onClick={() => open(c)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(c)} aria-label={`Hapus ${c.name}`}><Icon n="trash" size={15} /></button></div>
-          </article>))}</div>
+      {list.length ? (view === 'table' ? (<>
+        <div className="ad-tbl-w"><table className="ad-tbl">
+          <thead><tr><Sh k="name">Mobil</Sh><Sh k="type">Jenis</Sh><th>Kapasitas</th><Sh k="price">Harga mulai</Sh><th>Status</th><th /></tr></thead>
+          <tbody>{list.map((c) => (
+            <tr key={c.id} onClick={() => open(c)}>
+              <td><div className="ad-cell"><Thumb src={carImgs(c)[0]} /><div><b>{c.name}</b><small>{(c.desc || '').slice(0, 48) || 'Tanpa deskripsi'}</small></div></div></td>
+              <td><span className="ad-chip">{c.type}</span></td>
+              <td>{c.seats} kursi<small className="blk">{c.trans}</small></td>
+              <td><b>{minPrice(c) ? rp(minPrice(c)) : '-'}</b></td>
+              <td><div className="ad-sts"><Badge ok={carImgs(c).length > 0}>{carImgs(c).length ? `${carImgs(c).length} foto` : 'Tanpa foto'}</Badge><Badge ok={minPrice(c) > 0}>{minPrice(c) ? 'Harga' : 'Tanpa harga'}</Badge></div></td>
+              <td className="ad-ta" onClick={(e) => e.stopPropagation()}><button className="ad-ic sm" onClick={() => open(c)} aria-label={`Edit ${c.name}`}><Icon n="edit" size={16} /></button><button className="ad-ic sm dng" onClick={() => del(c)} aria-label={`Hapus ${c.name}`}><Icon n="trash" size={16} /></button></td>
+            </tr>))}</tbody>
+        </table></div>
+        <div className="ad-grid only-m">{list.map(card)}</div>
+      </>) : <div className="ad-grid">{list.map(card)}</div>
       ) : <Empty icon="car" title={q ? 'Mobil tidak ditemukan' : 'Belum ada mobil'} text={q ? 'Coba kata kunci lain.' : 'Tambahkan mobil pertama Anda agar tampil di halaman Armada.'}>{!q && <button className="ad-btn" onClick={() => open(null)}>Tambah mobil</button>}</Empty>}
       <Drawer open={!!f} title={f?.id ? 'Edit mobil' : 'Tambah mobil'} onClose={() => setF(null)}
         footer={<><button className="ad-btn ghost" onClick={() => setF(null)}>Batal</button><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan mobil'}</button></>}>
@@ -104,14 +183,22 @@ export function CarsPanel({ d, reload, notify }) {
 }
 
 // ---------- Car Wedding & Airport Transfer ----------
-export function ServicesPanel({ d, reload, notify }) {
+export function ServicesPanel({ d, reload, notify, intent, clearIntent }) {
   const [svc, setSvc] = useState('car-wedding');
   const [f, setF] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, run] = useSaver(notify, reload);
   const air = svc === 'airport-transfer';
   const list = d.units.filter((u) => u.service === svc);
-  const open = (u) => { setFiles([]); setF(u ? { ...u, imgs: carImgs(u), price: u.price || '' } : { service: svc, name: '', desc: '', price: '', imgs: [] }); };
+  const open = (u, sv = svc) => { setFiles([]); setF(u ? { ...u, imgs: carImgs(u), price: u.price || '' } : { service: sv, name: '', desc: '', price: '', imgs: [] }); };
+  useEffect(() => {
+    if (!intent) return;
+    const sv = intent.svc || svc;
+    if (intent.svc) setSvc(intent.svc);
+    if (intent.action === 'new') open(null, sv);
+    if (intent.action === 'edit') { const u = d.units.find((x) => x.id === intent.id); if (u) open(u); }
+    clearIntent();
+  }, [intent]); // eslint-disable-line
   const set = (k, v) => setF({ ...f, [k]: v });
   const save = async () => {
     const ok = await run(async () => {
@@ -123,7 +210,7 @@ export function ServicesPanel({ d, reload, notify }) {
     }, 'Unit tersimpan');
     if (ok) setF(null);
   };
-  const del = (u) => confirm('Hapus unit ini?') && run(() => deleteDoc(doc(db, 'units', u.id)), 'Unit dihapus');
+  const del = async (u) => { if (await ask({ title: 'Hapus unit ini?', text: 'Unit akan hilang dari halaman layanan. Tindakan ini tidak bisa dibatalkan.', ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'units', u.id)), 'Unit dihapus'); };
   return (
     <>
       <Head title="Car Wedding & Airport Transfer" desc="Unit yang tampil di halaman layanan masing-masing.">
@@ -154,11 +241,17 @@ export function ServicesPanel({ d, reload, notify }) {
 }
 
 // ---------- Artikel ----------
-export function PostsPanel({ d, reload, notify }) {
+export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, run] = useSaver(notify, reload);
   const open = (p) => { setFiles([]); setF(p ? { ...p } : { title: '', desc: '', body: '', img: '' }); };
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.action === 'new') open(null);
+    if (intent.action === 'edit') { const p = d.posts.find((x) => x.id === intent.id); if (p) open(p); }
+    clearIntent();
+  }, [intent]); // eslint-disable-line
   const set = (k, v) => setF({ ...f, [k]: v });
   const save = async () => {
     const ok = await run(async () => {
@@ -168,7 +261,7 @@ export function PostsPanel({ d, reload, notify }) {
     }, 'Artikel tersimpan');
     if (ok) setF(null);
   };
-  const del = (p) => confirm(`Hapus artikel "${p.title}"?`) && run(() => deleteDoc(doc(db, 'posts', p.id)), 'Artikel dihapus');
+  const del = async (p) => { if (await ask({ title: 'Hapus artikel ini?', text: `"${p.title}" akan hilang dari website.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'posts', p.id)), 'Artikel dihapus'); };
   return (
     <>
       <Head title="Artikel" desc="Tulis artikel rutin agar website lebih mudah ditemukan di Google.">

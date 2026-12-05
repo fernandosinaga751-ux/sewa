@@ -1,16 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
 import { slugify, carImgs, tourFrom } from '@/lib/utils';
 import { Icon } from '@/components/icons';
-import { Field, Head, Empty, Drawer, PhotoPicker, useSaver } from './kit';
+import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
 const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['faq', 'FAQ']];
 const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [] });
 
-export default function ToursPanel({ d, reload, notify }) {
+export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
   const [tab, setTab] = useState('info');
   const [files, setFiles] = useState([]);
@@ -21,6 +21,12 @@ export default function ToursPanel({ d, reload, notify }) {
     setTab('info'); setFiles([]);
     setF(u ? { ...blank(), ...u, imgs: carImgs(u, 12), itinerary: u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }], priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: u.faq || [] } : blank());
   };
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.action === 'new') open(null);
+    if (intent.action === 'edit') { const u = tours.find((x) => x.id === intent.id); if (u) open(u); }
+    clearIntent();
+  }, [intent]); // eslint-disable-line
   const set = (k, v) => setF({ ...f, [k]: v });
   const upd = (key, i, patch) => set(key, f[key].map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const rm = (key, i) => set(key, f[key].filter((_, j) => j !== i));
@@ -44,7 +50,7 @@ export default function ToursPanel({ d, reload, notify }) {
     }, 'Paket tour tersimpan');
     if (ok) setF(null);
   };
-  const del = (u) => confirm(`Hapus paket "${u.name}"?`) && run(() => deleteDoc(doc(db, 'units', u.id)), 'Paket tour dihapus');
+  const del = async (u) => { if (await ask({ title: 'Hapus paket tour ini?', text: `"${u.name}" akan hilang dari website, termasuk halaman detailnya.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'units', u.id)), 'Paket tour dihapus'); };
   const names = [...new Set([...d.cars.map((c) => c.name), ...d.s.types])];
 
   return (
@@ -56,7 +62,7 @@ export default function ToursPanel({ d, reload, notify }) {
         <div className="ad-grid">{tours.map((u) => (
           <article className="ad-item" key={u.id}>
             <div className="ad-im">{carImgs(u)[0] ? <img src={carImgs(u)[0]} alt="" /> : <Icon n="compass" size={34} />}{u.duration && <span className="ad-tag">{u.duration}</span>}</div>
-            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p></div>
+            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p><div className="ad-sts"><Badge ok={carImgs(u).length > 0}>Foto</Badge><Badge ok={!!u.itinerary?.length}>Itinerary</Badge><Badge ok={!!(u.priceRows?.length || u.price)}>Harga</Badge></div></div>
             <div className="ad-ia"><a className="ad-btn sm ghost" href={`/paket-tour/${u.id}`} target="_blank" rel="noopener"><Icon n="ext" size={15} /></a><button className="ad-btn sm ghost" onClick={() => open(u)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(u)} aria-label={`Hapus ${u.name}`}><Icon n="trash" size={15} /></button></div>
           </article>))}</div>
       ) : <Empty icon="compass" title="Belum ada paket tour" text="Buat paket pertama, misalnya Danau Toba atau Bukit Lawang."><button className="ad-btn" onClick={() => open(null)}>Tambah paket tour</button></Empty>}
