@@ -1,0 +1,116 @@
+'use client';
+import { useState } from 'react';
+import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { toCloud } from '@/lib/cloud';
+import { slugify, carImgs, tourFrom } from '@/lib/utils';
+import { Icon } from '@/components/icons';
+import { Field, Head, Empty, Drawer, PhotoPicker, useSaver } from './kit';
+
+const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['faq', 'FAQ']];
+const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [] });
+
+export default function ToursPanel({ d, reload, notify }) {
+  const [f, setF] = useState(null);
+  const [tab, setTab] = useState('info');
+  const [files, setFiles] = useState([]);
+  const [busy, run] = useSaver(notify, reload);
+  const cur = d.s.currencies;
+  const tours = d.units.filter((u) => u.service === 'tour-sumatera');
+  const open = (u) => {
+    setTab('info'); setFiles([]);
+    setF(u ? { ...blank(), ...u, imgs: carImgs(u, 12), itinerary: u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }], priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: u.faq || [] } : blank());
+  };
+  const set = (k, v) => setF({ ...f, [k]: v });
+  const upd = (key, i, patch) => set(key, f[key].map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const rm = (key, i) => set(key, f[key].filter((_, j) => j !== i));
+  const move = (key, i, dir) => { const a = [...f[key]]; const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set(key, a); };
+
+  const save = async () => {
+    const ok = await run(async () => {
+      if (!f.name?.trim()) { setTab('info'); throw new Error('Nama paket tour wajib diisi'); }
+      const imgs = [...f.imgs];
+      for (const fl of files) imgs.push(await toCloud(fl));
+      const priceRows = f.priceRows.filter((r) => r.car?.trim()).map((r) => {
+        const p = {}; cur.forEach((c) => { const v = Number(r.p?.[c.code]); if (v > 0) p[c.code] = v; });
+        return { car: r.car.trim(), p };
+      });
+      const id = f.id || `${slugify(f.name) || 'tour'}-${Date.now().toString(36).slice(-4)}`;
+      await setDoc(doc(db, 'units', id), {
+        service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: f.desc || '', about: f.about || '',
+        itinerary: f.itinerary.filter((x) => x.title?.trim() || x.desc?.trim()), priceRows, priceNote: f.priceNote || '',
+        faq: f.faq.filter((x) => x.q?.trim() && x.a?.trim()), imgs, img: imgs[0] || '', created: f.created || new Date().toISOString(),
+      });
+    }, 'Paket tour tersimpan');
+    if (ok) setF(null);
+  };
+  const del = (u) => confirm(`Hapus paket "${u.name}"?`) && run(() => deleteDoc(doc(db, 'units', u.id)), 'Paket tour dihapus');
+  const names = [...new Set([...d.cars.map((c) => c.name), ...d.s.types])];
+
+  return (
+    <>
+      <Head title="Paket Tour" desc="Setiap paket punya halaman detail sendiri: deskripsi, aktivitas, itinerary, harga, dan FAQ.">
+        <button className="ad-btn" onClick={() => open(null)}><Icon n="plus" size={17} />Tambah paket tour</button>
+      </Head>
+      {tours.length ? (
+        <div className="ad-grid">{tours.map((u) => (
+          <article className="ad-item" key={u.id}>
+            <div className="ad-im">{carImgs(u)[0] ? <img src={carImgs(u)[0]} alt="" /> : <Icon n="compass" size={34} />}{u.duration && <span className="ad-tag">{u.duration}</span>}</div>
+            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p></div>
+            <div className="ad-ia"><a className="ad-btn sm ghost" href={`/paket-tour/${u.id}`} target="_blank" rel="noopener"><Icon n="ext" size={15} /></a><button className="ad-btn sm ghost" onClick={() => open(u)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(u)} aria-label={`Hapus ${u.name}`}><Icon n="trash" size={15} /></button></div>
+          </article>))}</div>
+      ) : <Empty icon="compass" title="Belum ada paket tour" text="Buat paket pertama, misalnya Danau Toba atau Bukit Lawang."><button className="ad-btn" onClick={() => open(null)}>Tambah paket tour</button></Empty>}
+
+      <Drawer open={!!f} wide title={f?.id ? 'Edit paket tour' : 'Tambah paket tour'} sub="Isi tiap tab sesuai bagian di halaman paket." onClose={() => setF(null)}
+        footer={<><button className="ad-btn ghost" onClick={() => setF(null)}>Batal</button><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan paket'}</button></>}>
+        {f && <>
+          <div className="ad-tabs" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
+          <div className="ad-form">
+            {tab === 'info' && <>
+              <Field label="Nama paket tour"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Contoh: Bukit Lawang Orangutan 2D1N" /></Field>
+              <div className="ad-r2">
+                <Field label="Durasi"><input value={f.duration} onChange={(e) => set('duration', e.target.value)} placeholder="2 Hari 1 Malam" /></Field>
+                <Field label="Highlight"><input value={f.highlight} onChange={(e) => set('highlight', e.target.value)} placeholder="Trekking Hutan Gunung Leuser" /></Field>
+              </div>
+              <div className="ad-sec"><h4>Foto galeri</h4><p>Foto pertama menjadi foto besar, foto kedua tampil di samping, sisanya di tombol Galeri foto.</p>
+                <PhotoPicker imgs={f.imgs} setImgs={(v) => set('imgs', v)} files={files} setFiles={setFiles} max={12} onError={(m) => notify(m, 'err')} /></div>
+            </>}
+            {tab === 'desc' && <Field label="Deskripsi" hint="Ringkasan paket. Pisahkan paragraf dengan baris kosong."><textarea rows="10" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></Field>}
+            {tab === 'akt' && <Field label="Tentang aktivitas" hint="Pisahkan paragraf dengan baris kosong. Awali baris dengan tanda - (strip + spasi) untuk membuat daftar poin."><textarea rows="12" value={f.about} onChange={(e) => set('about', e.target.value)} placeholder={'Contoh:\n- Trekking melihat orangutan liar\n- Tubing di Sungai Bahorok'} /></Field>}
+            {tab === 'itin' && <>
+              {f.itinerary.map((x, i) => (
+                <div className="ad-rep" key={i}>
+                  <div className="ad-rep-h"><b>Hari {i + 1}</b><div><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, -1)} aria-label="Naik"><Icon n="up" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, 1)} aria-label="Turun"><Icon n="chev" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => rm('itinerary', i)} aria-label="Hapus"><Icon n="trash" size={16} /></button></div></div>
+                  <Field label="Judul hari"><input value={x.title} onChange={(e) => upd('itinerary', i, { title: e.target.value })} placeholder="Medan - Bukit Lawang" /></Field>
+                  <Field label="Kegiatan"><textarea rows="3" value={x.desc} onChange={(e) => upd('itinerary', i, { desc: e.target.value })} /></Field>
+                </div>))}
+              <button type="button" className="ad-btn ghost" onClick={() => set('itinerary', [...f.itinerary, { title: '', desc: '' }])}><Icon n="plus" size={16} />Tambah hari</button>
+            </>}
+            {tab === 'harga' && <>
+              <p className="ad-note">Isi harga tiap jenis mobil untuk setiap mata uang. Kolom kosong tampil sebagai &quot;Hubungi kami&quot;, dan mata uang tanpa harga sama sekali disembunyikan. Daftar mata uang diatur di Pengaturan Web, tab Mata Uang.</p>
+              <datalist id="cars-dl">{names.map((n) => <option key={n} value={n} />)}</datalist>
+              {f.priceRows.map((r, i) => (
+                <div className="ad-rep" key={i}>
+                  <div className="ad-rep-h"><b>Jenis mobil {i + 1}</b><button type="button" className="ad-ic sm" onClick={() => rm('priceRows', i)} aria-label="Hapus baris"><Icon n="trash" size={16} /></button></div>
+                  <Field label="Jenis mobil"><input list="cars-dl" value={r.car} onChange={(e) => upd('priceRows', i, { car: e.target.value })} placeholder="Contoh: Innova Reborn (1-4 orang)" /></Field>
+                  <div className="ad-r3">{cur.map((c) => (
+                    <Field key={c.code} label={`Harga ${c.code}`}><div className="ad-pre"><span>{c.symbol}</span><input type="number" value={r.p?.[c.code] ?? ''} onChange={(e) => upd('priceRows', i, { p: { ...r.p, [c.code]: e.target.value } })} /></div></Field>))}</div>
+                </div>))}
+              <button type="button" className="ad-btn ghost" onClick={() => set('priceRows', [...f.priceRows, { car: '', p: {} }])}><Icon n="plus" size={16} />Tambah jenis mobil</button>
+              <Field label="Catatan harga" hint="Misalnya apa yang termasuk dan tidak termasuk. Awali baris dengan - untuk poin."><textarea rows="5" value={f.priceNote} onChange={(e) => set('priceNote', e.target.value)} /></Field>
+            </>}
+            {tab === 'faq' && <>
+              {f.faq.map((x, i) => (
+                <div className="ad-rep" key={i}>
+                  <div className="ad-rep-h"><b>Pertanyaan {i + 1}</b><button type="button" className="ad-ic sm" onClick={() => rm('faq', i)} aria-label="Hapus"><Icon n="trash" size={16} /></button></div>
+                  <Field label="Pertanyaan"><input value={x.q} onChange={(e) => upd('faq', i, { q: e.target.value })} /></Field>
+                  <Field label="Jawaban"><textarea rows="3" value={x.a} onChange={(e) => upd('faq', i, { a: e.target.value })} /></Field>
+                </div>))}
+              <button type="button" className="ad-btn ghost" onClick={() => set('faq', [...f.faq, { q: '', a: '' }])}><Icon n="plus" size={16} />Tambah pertanyaan</button>
+            </>}
+          </div>
+        </>}
+      </Drawer>
+    </>
+  );
+}

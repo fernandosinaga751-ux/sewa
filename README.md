@@ -33,8 +33,10 @@ git push -u origin main
 
 ## 5. Admin
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
-Tab "Our Service": tambah unit Car Wedding (nama, deskripsi, harga, foto), unit Airport Transfer (foto + keterangan), dan paket Tour Sumatera (nama, durasi, deskripsi, harga, foto).
-Tab "No HP, WA & Alamat" juga untuk: Instagram, TikTok, kata kunci peta, dan gambar preview link.
+Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
+- **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
+- **Pengaturan Web > Mata Uang**: atur mata uang (kode, simbol, nama). Yang pertama jadi default; pengunjung bisa berganti mata uang di halaman paket.
+- **Pengaturan Web** juga berisi kontak, media sosial, Brand & SEO, dan Jenis Mobil.
 Teks halaman Our Service ada di `lib/services.js`.
 
 ## 6. Logo, nama situs, dan Google Ads

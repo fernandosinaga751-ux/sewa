@@ -1,0 +1,96 @@
+'use client';
+import { useState } from 'react';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { toCloud } from '@/lib/cloud';
+import { cldUrl } from '@/lib/utils';
+import { Icon } from '@/components/icons';
+import { Field, Head, PhotoPicker, useSaver } from './kit';
+
+const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
+
+export default function SettingsPanel({ d, reload, notify }) {
+  const [tab, setTab] = useState('kontak');
+  const [s, setS] = useState({ ...d.s, types: [...d.s.types], currencies: d.s.currencies.map((c) => ({ ...c })) });
+  const [logoF, setLogoF] = useState([]);
+  const [ogF, setOgF] = useState([]);
+  const [newType, setNewType] = useState('');
+  const [busy, run] = useSaver(notify, reload);
+  const set = (k, v) => setS({ ...s, [k]: v });
+  const err = (m) => notify(m, 'err');
+
+  const save = () => run(async () => {
+    const codes = s.currencies.map((c) => c.code.trim().toUpperCase());
+    if (!codes.length || codes.some((c) => !c)) { setTab('mata'); throw new Error('Mata uang: kode tidak boleh kosong, minimal 1 mata uang'); }
+    if (new Set(codes).size !== codes.length) { setTab('mata'); throw new Error('Kode mata uang tidak boleh sama'); }
+    if (!s.types.length) { setTab('jenis'); throw new Error('Minimal 1 jenis mobil'); }
+    const logo = logoF[0] ? await toCloud(logoF[0]) : s.logo || '';
+    const ogImage = ogF[0] ? await toCloud(ogF[0]) : s.ogImage || '';
+    await setDoc(doc(db, 'settings', 'site'), {
+      name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
+      siteName: s.siteName, homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', logo, ogImage, types: s.types,
+      currencies: s.currencies.map((c, i) => ({ code: codes[i], symbol: c.symbol.trim() || codes[i], name: c.name.trim() })),
+    });
+    setLogoF([]); setOgF([]); setS({ ...s, logo, ogImage });
+  }, 'Pengaturan tersimpan');
+
+  const curMove = (i, dir) => { const a = [...s.currencies]; const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set('currencies', a); };
+  const curSet = (i, patch) => set('currencies', s.currencies.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  const addType = () => { const t = newType.trim(); if (t && !s.types.includes(t)) set('types', [...s.types, t]); setNewType(''); };
+
+  return (
+    <>
+      <Head title="Pengaturan Web" desc="Kontak, media sosial, brand, SEO Google, mata uang, dan jenis mobil." />
+      <div className="ad-seg wrap">{TABS.map(([k, n]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
+      <section className="ad-card ad-form">
+        {tab === 'kontak' && <>
+          <Field label="Nama bisnis" hint="Dipakai di judul beranda dan data bisnis Google."><input value={s.name} onChange={(e) => set('name', e.target.value)} /></Field>
+          <div className="ad-r3">
+            <Field label="No HP 1"><input value={s.phone1} onChange={(e) => set('phone1', e.target.value)} /></Field>
+            <Field label="No HP 2"><input value={s.phone2} onChange={(e) => set('phone2', e.target.value)} /></Field>
+            <Field label="No WhatsApp" hint="Untuk semua tombol WhatsApp. Format 08… otomatis diubah ke 62…"><input value={s.wa} onChange={(e) => set('wa', e.target.value)} /></Field>
+          </div>
+          <Field label="Alamat"><textarea rows="2" value={s.address} onChange={(e) => set('address', e.target.value)} /></Field>
+          <Field label="Kata kunci peta (opsional)" hint="Isi jika peta di halaman Kontak kurang pas, misalnya nama tempat + alamat."><input value={s.mapQuery || ''} onChange={(e) => set('mapQuery', e.target.value)} /></Field>
+        </>}
+        {tab === 'sosial' && <div className="ad-r2">
+          <Field label="Instagram" hint="Username atau link lengkap."><div className="ad-pre"><span><Icon n="ig" size={16} /></span><input placeholder="sewamobilmedan" value={s.instagram || ''} onChange={(e) => set('instagram', e.target.value)} /></div></Field>
+          <Field label="TikTok" hint="Username atau link lengkap."><div className="ad-pre"><span><Icon n="tt" size={16} /></span><input placeholder="sewamobilmedan" value={s.tiktok || ''} onChange={(e) => set('tiktok', e.target.value)} /></div></Field>
+        </div>}
+        {tab === 'brand' && <>
+          <Field label="Nama situs di Google" hint="Disarankan: Sewa Mobil Di Medan"><input value={s.siteName || ''} onChange={(e) => set('siteName', e.target.value)} /></Field>
+          <Field label="Judul beranda di Google" count={`${(s.homeTitle || '').length}/60`}><input maxLength={70} placeholder="Kosongkan untuk judul otomatis" value={s.homeTitle || ''} onChange={(e) => set('homeTitle', e.target.value)} /></Field>
+          <Field label="Deskripsi beranda di Google" count={`${(s.homeDesc || '').length}/155`}><textarea rows="2" maxLength={170} placeholder="Kosongkan untuk deskripsi otomatis" value={s.homeDesc || ''} onChange={(e) => set('homeDesc', e.target.value)} /></Field>
+          <div className="ad-sec"><h4>Logo</h4><p>Persegi, latar transparan lebih baik. Dipakai di menu, ikon tab, dan logo di Google.</p>
+            <PhotoPicker imgs={s.logo ? [s.logo] : []} setImgs={(v) => set('logo', v[0] || '')} files={logoF} setFiles={setLogoF} max={1} onError={err} hint="Klik Simpan pengaturan setelah memilih." /></div>
+          <div className="ad-sec"><h4>Gambar preview link</h4><p>Banner atau logo lanskap untuk preview saat link dibagikan di WhatsApp, Facebook, dan Google.</p>
+            <PhotoPicker imgs={s.ogImage ? [s.ogImage] : []} setImgs={(v) => set('ogImage', v[0] || '')} files={ogF} setFiles={setOgF} max={1} onError={err} hint="Klik Simpan pengaturan setelah memilih." /></div>
+          {(s.logo || s.ogImage) && <div className="ad-sec"><h4>Aset siap pakai untuk Google Ads</h4><p>Buka lalu simpan gambarnya, kemudian unggah di Google Ads (Aset &gt; Logo).</p>
+            <ul className="ad-ads">
+              {s.logo && <li><a href={cldUrl(s.logo, 'c_pad,w_1200,h_1200,b_white,f_png')} target="_blank" rel="noopener">Logo persegi 1:1 (1200 × 1200)</a></li>}
+              {s.logo && <li><a href={cldUrl(s.logo, 'c_pad,w_1200,h_300,b_white,f_png')} target="_blank" rel="noopener">Logo lanskap 4:1 (1200 × 300)</a></li>}
+              {s.ogImage && <li><a href={cldUrl(s.ogImage, 'c_fill,w_1200,h_628,f_jpg,q_auto')} target="_blank" rel="noopener">Gambar lanskap 1.91:1 (1200 × 628)</a></li>}
+              {s.ogImage && <li><a href={cldUrl(s.ogImage, 'c_fill,w_1200,h_1200,f_jpg,q_auto')} target="_blank" rel="noopener">Gambar persegi 1:1 (1200 × 1200)</a></li>}
+            </ul></div>}
+        </>}
+        {tab === 'mata' && <>
+          <p className="ad-note">Mata uang yang dipakai pada harga paket tour. Mata uang pertama menjadi default dan dipakai untuk harga &quot;Mulai&quot; di daftar paket. Pengunjung bisa berganti mata uang di halaman paket.</p>
+          {s.currencies.map((c, i) => (
+            <div className="ad-cur" key={i}>
+              <Field label="Kode"><input maxLength={3} value={c.code} onChange={(e) => curSet(i, { code: e.target.value.toUpperCase() })} placeholder="USD" /></Field>
+              <Field label="Simbol"><input maxLength={5} value={c.symbol} onChange={(e) => curSet(i, { symbol: e.target.value })} placeholder="$" /></Field>
+              <Field label="Nama"><input value={c.name} onChange={(e) => curSet(i, { name: e.target.value })} placeholder="US Dollar" /></Field>
+              <div className="ad-cur-a">{i === 0 && <span className="ad-pill">Default</span>}<button type="button" className="ad-ic sm" onClick={() => curMove(i, -1)} aria-label="Naik"><Icon n="up" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => curMove(i, 1)} aria-label="Turun"><Icon n="chev" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => set('currencies', s.currencies.filter((_, j) => j !== i))} aria-label="Hapus"><Icon n="trash" size={16} /></button></div>
+            </div>))}
+          <button type="button" className="ad-btn ghost" onClick={() => set('currencies', [...s.currencies, { code: '', symbol: '', name: '' }])}><Icon n="plus" size={16} />Tambah mata uang</button>
+        </>}
+        {tab === 'jenis' && <>
+          <p className="ad-note">Jenis mobil dipakai untuk mengelompokkan armada dan sebagai pilihan saat menambah mobil.</p>
+          <div className="ad-chips">{s.types.map((t) => <span key={t}>{t}<button type="button" onClick={() => set('types', s.types.filter((x) => x !== t))} aria-label={`Hapus ${t}`}><Icon n="close" size={14} /></button></span>)}</div>
+          <div className="ad-lk"><input placeholder="Tambah jenis, misalnya Elf" value={newType} onChange={(e) => setNewType(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addType()} /><button type="button" className="ad-btn sm" onClick={addType}>Tambah</button></div>
+        </>}
+      </section>
+      <div className="ad-savebar"><span>Perubahan belum tersimpan sampai Anda menekan tombol.</span><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan pengaturan'}</button></div>
+    </>
+  );
+}

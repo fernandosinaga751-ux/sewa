@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { priceList, minPrice, rp, waLink, carImgs } from '@/lib/utils';
+import { priceList, minPrice, rp, waLink, carImgs, tourFrom } from '@/lib/utils';
 import { Icon } from './icons';
 import Slider from './Slider';
 import PhotoGrid from './PhotoGrid';
@@ -121,6 +121,39 @@ export function UnitCard({ u, s, svc }) {
         <div className="car-f">
           {!isAir && <p className="pr">{u.price ? <><small>Harga</small><b>{rp(u.price)}</b></> : <b>Hubungi kami</b>}</p>}
           <a className="btn wa" href={waLink(s, msg)} target="_blank" rel="noopener"><Icon n="wa" size={18} />{isAir ? 'Hubungi WA' : isTour ? 'Tanya paket ini' : 'Pesan via WhatsApp'}</a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// Teks bebas dari admin: paragraf dipisah baris kosong, baris berawalan "- " jadi daftar poin
+export function Rich({ text }) {
+  const blocks = String(text || '').split(/\n\s*\n/).filter((b) => b.trim());
+  return blocks.map((b, i) => {
+    const lines = b.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.every((l) => l.startsWith('- '))) return <ul key={i} className="rich">{lines.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</ul>;
+    return <p key={i} className="rich-p">{lines.join(' ')}</p>;
+  });
+}
+
+// Kartu paket tour: klik membuka halaman detail paket
+export function TourCard({ u, s }) {
+  const from = tourFrom(u, s.currencies);
+  const href = `/paket-tour/${u.id}`;
+  return (
+    <article className="car tour">
+      <Link href={href} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={carImgs(u)[0]} alt="" />{u.duration && <span className="tag">{u.duration}</span>}</Link>
+      <div className="car-b">
+        <h3><Link href={href}>{u.name}</Link></h3>
+        {u.highlight && <p className="dur"><Icon n="compass" size={16} />{u.highlight}</p>}
+        {u.desc && <p className="ud ud-c">{u.desc}</p>}
+        <div className="car-f">
+          <p className="pr">{from ? <><small>Mulai</small><b>{from}</b></> : <b>Hubungi kami</b>}</p>
+          <div className="car-a">
+            <Link className="btn s" href={href}>Lihat detail</Link>
+            <a className="btn s wa ico" aria-label={`Tanya paket ${u.name} lewat WhatsApp`} href={waLink(s, `Halo, saya tertarik dengan paket tour ${u.name}`)} target="_blank" rel="noopener"><Icon n="wa" size={18} /></a>
+          </div>
         </div>
       </div>
     </article>
