@@ -5,6 +5,7 @@ import { Icon } from '@/components/icons';
 import Image from 'next/image';
 import { waLink, tel, tgl, carImgs } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
+import RotatingWord from '@/components/RotatingWord';
 
 export const revalidate = 60;
 export const metadata = { alternates: { canonical: '/' } };
@@ -26,6 +27,7 @@ const WHY = [
   ['tag', 'Harga terbuka', 'Setiap paket punya harga yang tertera di halaman mobil.'],
   ['clock', 'Respon cepat', 'Tanya ketersediaan kapan saja lewat WhatsApp.'],
 ];
+const ROT = ['Sewa Mobil', 'Rental Mobil', 'Rental Lepas Kunci', 'Airport Transfer', 'Car Wedding', 'Tour Samosir', 'Tour Berastagi', 'Tour Bukit Lawang'];
 const WORDS = ['Lepas Kunci', 'Dengan Sopir', 'All Inclusive', 'Car Wedding', 'Airport Transfer', 'Tour Sumatera'];
 
 export default async function Home() {
@@ -51,9 +53,12 @@ export default async function Home() {
         <div className="w hero-in">
           <div className="hero-t" data-par="-0.12">
             <h1>
-              <span className="ln"><span style={{ '--d': '0ms' }}>Sewa Mobil</span></span>
-              <span className="ln"><span style={{ '--d': '120ms' }}>Di Medan</span></span>
-              <span className="ln"><span style={{ '--d': '240ms' }}>Terpercaya</span></span>
+              <span className="sr">Sewa Mobil Di Medan Terpercaya</span>
+              <span aria-hidden="true">
+                <span className="ln"><span style={{ '--d': '0ms' }}><RotatingWord words={ROT} /></span></span>
+                <span className="ln"><span style={{ '--d': '120ms' }}>Di Medan</span></span>
+                <span className="ln"><span style={{ '--d': '240ms' }}>Terpercaya</span></span>
+              </span>
             </h1>
             <p>Rental mobil lepas kunci, dengan sopir, dan paket all inclusive dalam maupun luar kota. Unit terawat, harga jelas, pesan cukup lewat WhatsApp.</p>
             <div className="hero-a">

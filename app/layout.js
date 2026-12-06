@@ -19,7 +19,9 @@ export async function generateMetadata() {
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } : undefined,
     formatDetection: { telephone: false },
-    appleWebApp: { title: s.siteName, capable: true },
+    // meta apple-mobile-web-app-capable sudah usang: diganti mobile-web-app-capable (standar baru)
+    appleWebApp: { title: s.siteName, capable: false },
+    other: { 'mobile-web-app-capable': 'yes' },
   };
 }
 

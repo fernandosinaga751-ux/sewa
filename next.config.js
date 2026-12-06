@@ -2,6 +2,7 @@
 module.exports = {
   poweredByHeader: false,
   compress: true,
+  staticPageGenerationTimeout: 180,
   images: { loader: 'custom', loaderFile: './lib/cloudinaryLoader.js' },
   async headers() {
     return [{ source: '/:path*', headers: [

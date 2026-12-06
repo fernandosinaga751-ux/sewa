@@ -56,3 +56,8 @@ Efek gerak saat scroll ada di `components/ScrollFX.js` (memakai atribut `data-pa
 3. Isi foto asli tiap mobil, harga semua paket, dan tulis artikel rutin.
 
 Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Untuk memindahkannya ke Cloudinary, edit mobil/artikel tersebut dan unggah ulang fotonya.
+
+## Jika deploy di Vercel gagal ("npm run build exited with 1")
+1. Buka email/Deployments di Vercel, klik deployment yang gagal, lalu buka **Build Logs**. Pesan error sebenarnya ada di sana (bukan di email).
+2. Penyebab paling sering setelah memperbarui file: **file lama tertinggal** di repo. Halaman publik sekarang ada di `app/(site)/`. Jika `app/page.js`, `app/armada`, `app/artikel`, `app/kontak`, atau `app/layanan` masih ada di repo, build gagal dengan pesan "You cannot have two parallel pages". Skrip `scripts/clean-stale.js` menghapusnya otomatis saat build, tetapi sebaiknya hapus juga dari GitHub.
+3. Pastikan semua Environment Variables di `.env.example` sudah terisi di Vercel.
