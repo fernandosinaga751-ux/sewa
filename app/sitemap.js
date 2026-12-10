@@ -6,16 +6,20 @@ export const revalidate = 3600;
 
 export default async function sitemap() {
   const [cars, posts, tours] = await Promise.all([getCars(), getPosts(), getUnits('tour-sumatera')]);
-  const now = new Date();
+  // lastModified hanya diisi bila tanggal aslinya diketahui (Google mengabaikan tanggal yang selalu "hari ini")
+  const dt = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d : undefined; };
+  const latest = (a) => a.map(dt).filter(Boolean).sort((x, y) => y - x)[0];
+  const lastPost = latest(posts.map((p) => p.updated || p.date));
+  const lastTour = latest(tours.map((u) => u.created));
   return [
-    { url: SITE, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: SITE + '/armada', lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: SITE + '/artikel', lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
-    { url: SITE + '/layanan', lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    ...SERVICES.map((v) => ({ url: `${SITE}/layanan/${v.slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 })),
-    { url: SITE + '/kontak', lastModified: now, changeFrequency: 'yearly', priority: 0.6 },
-    ...cars.map((c) => ({ url: `${SITE}/armada/${c.id}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 })),
-    ...tours.map((u) => ({ url: `${SITE}/paket-tour/${u.id}`, lastModified: new Date(u.created || now), changeFrequency: 'weekly', priority: 0.8 })),
-    ...posts.map((p) => ({ url: `${SITE}/artikel/${p.id}`, lastModified: new Date(p.updated || p.date || now), changeFrequency: 'monthly', priority: 0.6 })),
-  ];
+    { url: SITE, lastModified: latest([lastPost, lastTour]), changeFrequency: 'weekly', priority: 1 },
+    { url: SITE + '/armada', changeFrequency: 'weekly', priority: 0.9 },
+    { url: SITE + '/artikel', lastModified: lastPost, changeFrequency: 'weekly', priority: 0.7 },
+    { url: SITE + '/layanan', lastModified: lastTour, changeFrequency: 'monthly', priority: 0.8 },
+    ...SERVICES.map((v) => ({ url: `${SITE}/layanan/${v.slug}`, lastModified: v.slug === 'tour-sumatera' ? lastTour : undefined, changeFrequency: 'monthly', priority: 0.8 })),
+    { url: SITE + '/kontak', changeFrequency: 'yearly', priority: 0.6 },
+    ...cars.map((c) => ({ url: `${SITE}/armada/${c.id}`, changeFrequency: 'weekly', priority: 0.8 })),
+    ...tours.map((u) => ({ url: `${SITE}/paket-tour/${u.id}`, lastModified: dt(u.created), changeFrequency: 'weekly', priority: 0.8 })),
+    ...posts.map((p) => ({ url: `${SITE}/artikel/${p.id}`, lastModified: dt(p.updated || p.date), changeFrequency: 'monthly', priority: 0.6 })),
+];
 }

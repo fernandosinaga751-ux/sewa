@@ -228,3 +228,10 @@
 .ad .prose a{color:var(--prih)}.ad[data-theme="dark"] .prose a{color:var(--acc)}
 .ad .prose blockquote{background:var(--tint)}
 @media(max-width:640px){.re-g+.re-g{padding-left:0;border-left:0}.re-ed{padding:12px 14px 20px}}
+
+/* petunjuk alamat artikel & skor SEO */
+.ad-hint{margin:0;color:var(--mu);font-size:13px;line-height:1.5}.ad-hint b{color:var(--tx)}
+.ad-seo{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.ad-seo li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.ad-seo li svg{flex:none;margin-top:2px}.ad-seo .ok svg{color:#16a34a}.ad-seo .no svg{color:#d97706}
+.ad-seo b{display:block;font-weight:700}.ad-seo em{display:block;font-style:normal;color:var(--mu)}

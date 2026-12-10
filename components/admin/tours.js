@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
-import { slugify, carImgs, tourFrom } from '@/lib/utils';
+import { slugify, uniqueSlug, carImgs, tourFrom } from '@/lib/utils';
 import { Icon } from '@/components/icons';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
@@ -41,7 +41,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
         const p = {}; cur.forEach((c) => { const v = Number(r.p?.[c.code]); if (v > 0) p[c.code] = v; });
         return { car: r.car.trim(), p };
       });
-      const id = f.id || `${slugify(f.name) || 'tour'}-${Date.now().toString(36).slice(-4)}`;
+      const id = f.id || uniqueSlug(slugify(f.name) || 'tour', d.units.map((x) => x.id));
       await setDoc(doc(db, 'units', id), {
         service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: f.desc || '', about: f.about || '',
         itinerary: f.itinerary.filter((x) => x.title?.trim() || x.desc?.trim()), priceRows, priceNote: f.priceNote || '',

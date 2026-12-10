@@ -6,15 +6,11 @@ import Image from 'next/image';
 import { waLink, tel, tgl, carImgs } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 import RotatingWord from '@/components/RotatingWord';
+import { FAQ, faqLd } from '@/lib/faq';
 
 export const revalidate = 60;
 export const metadata = { alternates: { canonical: '/' } };
 
-const FAQ = [
-  ['Apa saja pilihan paket sewa mobil di Medan?', 'Tersedia empat pilihan: sewa mobil lepas kunci, mobil + supir, all inclusive dalam kota, dan all inclusive luar kota. Harga tiap paket ditampilkan di halaman masing-masing mobil.'],
-  ['Bagaimana cara memesan mobil?', 'Pilih mobil di halaman Armada, lalu klik tombol WhatsApp atau hubungi nomor telepon kami. Kami akan konfirmasi ketersediaan unit.'],
-  ['Di mana lokasi rental mobil ini?', 'Kantor kami berada di Medan. Alamat lengkap dan peta ada di halaman Kontak.'],
-];
 const PACK = [
   ['key', 'Lepas Kunci', 'Anda yang mengemudi sendiri.'],
   ['users', 'Mobil + Supir', 'Duduk tenang, sopir kami yang mengemudi.'],
@@ -34,7 +30,7 @@ export default async function Home() {
   const [s, cars, posts] = await Promise.all([getSettings(), getCars(), getPosts()]);
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
   const bg = cars.map(carImgs).find((a) => a.length)?.[0];
-  const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  const ld = faqLd();
   return (
     <>
       <JsonLd data={ld} />
@@ -127,8 +123,8 @@ export default async function Home() {
       </section>
 
       <section className="w sec faq">
-        <h2>Pertanyaan yang sering diajukan</h2>
-        {FAQ.map(([q, a]) => <details key={q} className="fq"><summary>{q}<Icon n="chev" size={20} /></summary><p>{a}</p></details>)}
+        <h2>Pertanyaan yang sering diajukan seputar sewa mobil di Medan</h2>
+        {FAQ.map(([q, a], i) => <details key={q} className="fq" open={i === 0}><summary><h3>{q}</h3><Icon n="chev" size={20} /></summary><p>{a}</p></details>)}
       </section>
 
       {posts.length > 0 && <section className="w sec">

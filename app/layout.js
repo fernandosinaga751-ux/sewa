@@ -2,7 +2,7 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/manrope';
 import './globals.css';
 import { getSettings } from '@/lib/data';
-import { SITE, cldUrl, OG_T } from '@/lib/utils';
+import { SITE, cldUrl, OG_T, metaCode } from '@/lib/utils';
 
 export const revalidate = 60;
 
@@ -17,7 +17,11 @@ export async function generateMetadata() {
     openGraph: { type: 'website', locale: 'id_ID', siteName: s.siteName, images: s.ogImage ? [cldUrl(s.ogImage, OG_T)] : undefined },
     twitter: { card: 'summary_large_image' },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
-    verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } : undefined,
+    // verifikasi Google Search Console & Bing Webmaster: isi dari Admin > Pengaturan > Brand & SEO (atau env)
+    verification: (() => {
+      const g = metaCode(s.gscCode || process.env.NEXT_PUBLIC_GSC_VERIFICATION), b = metaCode(s.bingCode);
+      return g || b ? { google: g || undefined, other: b ? { 'msvalidate.01': b } : undefined } : undefined;
+    })(),
     formatDetection: { telephone: false },
     // meta apple-mobile-web-app-capable sudah usang: diganti mobile-web-app-capable (standar baru)
     appleWebApp: { title: s.siteName, capable: false },
@@ -30,6 +34,10 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 export default function RootLayout({ children }) {
   return (
     <html lang="id">
+      <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+      </head>
       <body>{children}</body>
     </html>
   );

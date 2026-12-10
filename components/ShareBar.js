@@ -39,12 +39,12 @@ export default function ShareBar({ url, path, title, text, compact }) {
   return (
     <div className={`shr${compact ? ' c' : ''}`} role="group" aria-label="Bagikan artikel">
       <span className="shr-t">Bagikan:</span>
-      {native && <button type="button" className="shr-b" onClick={share} title="Bagikan" aria-label="Bagikan lewat aplikasi lain"><Icon n="share" size={17} /><span>Bagikan</span></button>}
+      {native && <button type="button" className="shr-b" data-share="menu_hp" onClick={share} title="Bagikan" aria-label="Bagikan lewat aplikasi lain"><Icon n="share" size={17} /><span>Bagikan</span></button>}
       {links.map((x) => (
-        <a key={x.k} className={`shr-b ${x.k}`} href={x.href} title={x.l} aria-label={`Bagikan lewat ${x.l}`}
+        <a key={x.k} className={`shr-b ${x.k}`} data-share={x.l.toLowerCase()} href={x.href} title={x.l} aria-label={`Bagikan lewat ${x.l}`}
           {...(x.same ? {} : { target: '_blank', rel: 'noopener noreferrer' })}><Icon n={x.n} size={17} /><span>{x.l}</span></a>
       ))}
-      <button type="button" className="shr-b" onClick={copy} title="Salin tautan" aria-label="Salin tautan artikel"><Icon n={done ? 'check' : 'link'} size={17} /><span>{done ? 'Tersalin!' : 'Salin link'}</span></button>
+      <button type="button" className="shr-b" data-share="salin_link" onClick={copy} title="Salin tautan" aria-label="Salin tautan artikel"><Icon n={done ? 'check' : 'link'} size={17} /><span>{done ? 'Tersalin!' : 'Salin link'}</span></button>
       <span className="shr-live" aria-live="polite">{done ? 'Tautan disalin' : ''}</span>
     </div>
   );

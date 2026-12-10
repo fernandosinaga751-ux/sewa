@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getPosts, getSettings } from '@/lib/data';
 import { Photo, Body, JsonLd } from '@/components/ui';
+import { Icon } from '@/components/icons';
 import ShareBar from '@/components/ShareBar';
 import { SITE, tgl, cldUrl, OG_T } from '@/lib/utils';
 import { excerpt, readMin, wordCount } from '@/lib/richtext';
@@ -42,9 +43,11 @@ export default async function Post({ params }) {
     author: { '@type': 'Organization', name: s.siteName || s.name, url: SITE },
     publisher: { '@type': 'Organization', name: s.siteName || s.name, logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` } },
   };
+  const bc = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Artikel', '/artikel'], [p.title, `/artikel/${p.id}`]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + u })) };
+  const lain = posts.filter((x) => x.id !== p.id).slice(0, 3);
   const share = { url, path: `/artikel/${p.id}`, title: p.title, text: d };
   return (
-    <div className="w pg"><JsonLd data={ld} />
+    <div className="w pg"><JsonLd data={ld} /><JsonLd data={bc} />
       <article className="art">
         <nav className="crumb" aria-label="Breadcrumb"><Link href="/artikel">Artikel</Link><span>/</span><time dateTime={p.date}>{tgl(p.date)}</time><span>·</span><span>{readMin(p.body, p.fmt)} menit baca</span></nav>
         <h1>{p.title}</h1>
@@ -54,6 +57,16 @@ export default async function Post({ params }) {
         <ShareBar {...share} />
         <p><Link className="btn" href="/armada">Lihat armada dan harga</Link></p>
       </article>
+      {lain.length > 0 && (
+        <section className="rel" aria-label="Artikel lainnya">
+          <h2>Artikel lainnya</h2>
+          <div className="grid">{lain.map((x) => (
+            <article className="car" key={x.id}>
+              <Link href={`/artikel/${x.id}`} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={x.img} alt="" /></Link>
+              <div className="car-b"><p className="m">{tgl(x.date)}</p><h3><Link href={`/artikel/${x.id}`}>{x.title}</Link></h3><p className="m">{x.desc || excerpt(x.body, x.fmt, 110)}</p></div>
+            </article>))}</div>
+        </section>
+      )}
     </div>
   );
 }

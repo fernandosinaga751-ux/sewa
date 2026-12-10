@@ -70,3 +70,27 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 - Artikel lama (teks dengan `## subjudul`) tetap tampil normal; saat diedit otomatis dibuka di editor baru.
 - Setiap artikel punya tombol bagikan: Facebook, WhatsApp, X, Gmail (Google), Email, Salin link, dan menu Bagikan bawaan HP. Pratinjau di Facebook/WhatsApp memakai judul, deskripsi, dan gambar utama artikel. Jika preview lama masih muncul, tempel link di https://developers.facebook.com/tools/debug/ lalu klik "Scrape Again".
 - **Pintar saat paste**: alamat web (https://, www.), email, dan nomor HP Indonesia di teks otomatis jadi tautan yang bisa diklik (HP membuka telepon). Teks dari Excel/Google Sheets/halaman web yang kolomnya dipisah tab, atau tabel gaya `| a | b |`, otomatis jadi tabel (baris pertama jadi judul kolom bila berupa teks). Tabel dari Word/Docs/web (HTML) dipertahankan apa adanya.
+
+## 10. SEO, Google Search Console, dan GA4
+**Google Search Console (GSC)**
+1. Buka search.google.com/search-console > Tambahkan properti. Paling mudah: **Domain** (verifikasi DNS TXT di tempat Anda membeli domain, tidak perlu kode di website). Alternatif: **Awalan URL** > metode "Tag HTML", lalu tempel kodenya di Admin > Pengaturan > Google & Analytics.
+2. Setelah terverifikasi: menu **Sitemap** > kirim `sitemap.xml`.
+3. Menu **Pemeriksaan URL**: tempel alamat beranda, halaman armada, dan artikel baru > **Minta pengindeksan**.
+4. Cek menu Halaman, Performa (klik dan kata kunci), dan Pengalaman Halaman secara berkala.
+
+**Google Analytics 4 (GA4)**
+1. analytics.google.com > buat properti > Data stream **Web** > salin **Measurement ID** (G-XXXXXXXXXX).
+2. Tempel di Admin > Pengaturan > Google & Analytics > Simpan. (Cadangan: env `NEXT_PUBLIC_GA4_ID`.)
+3. Event otomatis: `click_whatsapp`, `click_telepon`, `click_email`, `generate_lead` (WhatsApp/telepon), `share`. Di GA4 > Admin > Events, tandai **generate_lead** sebagai *Key event*.
+4. Hubungkan GA4 dengan Search Console: GA4 > Admin > Product links > Search Console links.
+5. GA4 hanya aktif di website produksi (bukan saat development/localhost).
+
+**Bing Webmaster Tools** (opsional): kode verifikasi di tab yang sama. Bing dipakai Copilot dan beberapa pencarian AI.
+
+**URL bersih**
+- Alamat selalu huruf kecil tanpa garis miring di akhir; versi lain (huruf besar, `//`, `/`) dialihkan permanen (308) ke satu alamat resmi.
+- Slug otomatis: tanpa aksen/simbol, maks. 60 karakter, dipotong di batas kata. Slug artikel baru bisa diubah sebelum terbit; setelah terbit tidak diubah agar link yang sudah dibagikan tetap hidup.
+- Jika slug sudah dipakai, otomatis diberi `-2`, `-3` (data lama tidak tertimpa). Paket tour memakai slug bersih tanpa kode acak.
+
+**FAQ beranda**: edit di `lib/faq.js`. Teks di halaman dan data terstruktur FAQPage diambil dari daftar yang sama. Jaga jawaban 40-50 kata, diawali jawaban langsung. Sesuaikan isi (terutama syarat sewa) dengan ketentuan usaha Anda.
+

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
-import { PRICE, slugify, minPrice, rp, carImgs, tgl } from '@/lib/utils';
+import { PRICE, slugify, uniqueSlug, SITE, minPrice, rp, carImgs, tgl } from '@/lib/utils';
+import { seoReport } from '@/lib/seo';
 import { Icon } from '@/components/icons';
 import RichEditor from '@/components/RichEditor';
 import { cleanHtml, editorHtml, toText, excerpt, wordCount } from '@/lib/richtext';
@@ -41,6 +42,8 @@ export function Overview({ d, go, user }) {
     ['Unggah logo', !!s.logo, 'settings', { tab: 'brand' }],
     ['Unggah gambar preview link', !!s.ogImage, 'settings', { tab: 'brand' }],
     ['Isi judul & deskripsi beranda untuk Google', !!(s.homeTitle && s.homeDesc), 'settings', { tab: 'brand' }],
+    ['Pasang Google Analytics (Measurement ID GA4)', !!s.ga4Id, 'settings', { tab: 'google' }],
+    ['Isi kode Search Console (atau verifikasi lewat DNS)', !!s.gscCode, 'settings', { tab: 'google' }],
     ['Isi Instagram atau TikTok', !!(s.instagram || s.tiktok), 'settings', { tab: 'sosial' }],
     ['Semua mobil punya harga', d.cars.length > 0 && noPrice === 0, 'cars'],
     ['Semua mobil punya foto', d.cars.length > 0 && noPhoto === 0, 'cars'],
@@ -128,7 +131,7 @@ export function CarsPanel({ d, reload, notify, intent, clearIntent }) {
       for (const fl of files) imgs.push(await toCloud(fl));
       const prices = {};
       PRICE.forEach(([k]) => { const v = Number(f.prices?.[k]); if (v > 0) prices[k] = v; });
-      await setDoc(doc(db, 'cars', f.id || slugify(f.name)), { name: f.name.trim(), type: f.type, seats: Number(f.seats) || 0, trans: f.trans, desc: f.desc || '', imgs, img: imgs[0] || '', prices });
+      await setDoc(doc(db, 'cars', f.id || uniqueSlug(slugify(f.name) || 'mobil', d.cars.map((x) => x.id))), { name: f.name.trim(), type: f.type, seats: Number(f.seats) || 0, trans: f.trans, desc: f.desc || '', imgs, img: imgs[0] || '', prices });
     }, 'Mobil tersimpan');
     if (ok) setF(null);
   };
@@ -263,11 +266,7 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
       if (!toText(body) && !/<img/.test(body)) throw new Error('Isi artikel masih kosong');
       const img = files[0] ? await toCloud(files[0]) : f.img || '';
       let id = f.id;
-      if (!id) {
-        const base = slugify(f.title) || 'artikel';
-        id = base;
-        for (let n = 2; d.posts.some((x) => x.id === id); n++) id = `${base}-${n}`;
-      }
+      if (!id) id = uniqueSlug(slugify(f.slug || f.title) || 'artikel', d.posts.map((x) => x.id));
       const desc = (f.desc || '').trim() || excerpt(body, 'html', 155);
       await setDoc(doc(db, 'posts', id), { title: f.title.trim(), desc, body, fmt: 'html', img, date: f.date || iso(), updated: iso() });
     }, 'Artikel tersimpan');
@@ -293,6 +292,9 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
         footer={<><button className="ad-btn ghost" onClick={() => setF(null)}>Batal</button><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Terbitkan'}</button></>}>
         {f && <div className="ad-form">
           <Field label="Judul"><input value={f.title} onChange={(e) => set('title', e.target.value)} /></Field>
+          {f.id
+            ? <p className="ad-hint">Alamat artikel: <b>/artikel/{f.id}</b> (tidak diubah agar link yang sudah dibagikan tetap jalan)</p>
+            : <Field label="Alamat artikel (slug)" hint={`Hasil: ${SITE.replace(/^https?:\/\//, '')}/artikel/${slugify(f.slug || f.title) || '…'}`}><input placeholder="otomatis dari judul, contoh: tips-sewa-mobil-ke-danau-toba" value={f.slug || ''} onChange={(e) => set('slug', e.target.value)} /></Field>}
           <Field label="Deskripsi singkat untuk Google" count={`${(f.desc || '').length}/155`} hint="Boleh dikosongkan: akan dibuat otomatis dari awal isi artikel."><input maxLength={160} value={f.desc || ''} onChange={(e) => set('desc', e.target.value)} /></Field>
           <div className="ad-f">
             <span className="ad-l">Isi artikel<em>{words} kata · ± {Math.max(1, Math.round(words / 200))} menit baca</em></span>
@@ -307,6 +309,14 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
           </div>
           <div className="ad-sec"><h4>Gambar utama</h4>
             <PhotoPicker imgs={f.img ? [f.img] : []} setImgs={(v) => set('img', v[0] || '')} files={files} setFiles={setFiles} max={1} onError={(m) => notify(m, 'err')} /></div>
+          {(() => {
+            const r = seoReport({ title: f.title || '', desc: f.desc || '', body: f.body || '', img: f.img || files[0] ? 'ada' : '', slug: f.id || slugify(f.slug || f.title) });
+            return (
+              <div className="ad-sec"><h4>Skor SEO: {r.score}/100</h4>
+                <p>Saran agar artikel mudah ditemukan di Google. Tidak wajib dipenuhi semua.</p>
+                <ul className="ad-seo">{r.items.map((i) => <li key={i.label} className={i.good ? 'ok' : 'no'}><Icon n={i.good ? 'check' : 'info'} size={16} /><span><b>{i.label}</b>{!i.good && <em>{i.tip}</em>}</span></li>)}</ul>
+              </div>);
+          })()}
         </div>}
       </Drawer>
     </>

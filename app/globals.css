@@ -354,3 +354,6 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
 .shr-b.em:hover{background:var(--g2);border-color:var(--g2);color:#fff}
 .shr.c .shr-b{padding:9px 11px}.shr.c .shr-b span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .shr-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.fq summary h3{font:inherit;margin:0;color:inherit}
+.rel{margin-top:48px}.rel h2{margin-bottom:16px}

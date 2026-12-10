@@ -16,6 +16,14 @@ export function middleware(req) {
     res.headers.set('Cache-Control', 'no-store');
     return res;
   }
+  // URL bersih: alamat dengan huruf besar atau garis miring ganda dialihkan permanen (308) ke versi kecil.
+  // Ini mencegah halaman yang sama terindeks Google dengan beberapa alamat berbeda.
+  const clean = pathname.replace(/\/{2,}/g, '/').toLowerCase();
+  if (clean !== pathname) {
+    const url = req.nextUrl.clone();
+    url.pathname = clean;
+    return NextResponse.redirect(url, 308);
+  }
   return NextResponse.next();
 }
 
