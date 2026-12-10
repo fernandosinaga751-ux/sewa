@@ -235,3 +235,9 @@
 .ad-seo li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
 .ad-seo li svg{flex:none;margin-top:2px}.ad-seo .ok svg{color:#16a34a}.ad-seo .no svg{color:#d97706}
 .ad-seo b{display:block;font-weight:700}.ad-seo em{display:block;font-style:normal;color:var(--mu)}
+
+/* pratinjau hasil Google */
+.serp{display:grid;gap:3px;padding:14px 16px;border:1px solid var(--bd);border-radius:12px;background:#fff;color:#202124;font-family:Arial,Helvetica,sans-serif}
+.serp-u{font-size:12.5px;color:#4d5156;overflow-wrap:anywhere}
+.serp-t{font-size:19px;line-height:1.3;color:#1a0dab;overflow-wrap:anywhere}
+.serp-d{font-size:13.5px;line-height:1.5;color:#4d5156;overflow-wrap:anywhere}

@@ -94,3 +94,5 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 
 **FAQ beranda**: edit di `lib/faq.js`. Teks di halaman dan data terstruktur FAQPage diambil dari daftar yang sama. Jaga jawaban 40-50 kata, diawali jawaban langsung. Sesuaikan isi (terutama syarat sewa) dengan ketentuan usaha Anda.
 
+**SEO paket tour**: Admin > Paket Tour > Edit > tab **SEO**. Isi judul Google (30-60 karakter), deskripsi (110-155), kata kunci utama, tag (3-8, pisahkan koma), dan slug untuk paket baru. Tombol "Isi otomatis" membuat saran dari nama, durasi, dan highlight. Kolom yang kosong tetap diisi otomatis di website. Tag dipakai di meta keywords, data terstruktur TouristTrip, dan tampil sebagai chip di halaman paket. Foto pertama jadi gambar preview Google/Facebook/WhatsApp.
+

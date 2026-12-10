@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
-import { slugify, uniqueSlug, carImgs, tourFrom } from '@/lib/utils';
+import { slugify, uniqueSlug, carImgs, tourFrom, SITE } from '@/lib/utils';
+import { tourSeoAuto, tourSeoReport, parseTags } from '@/lib/seo';
 import { Icon } from '@/components/icons';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
-const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['faq', 'FAQ']];
-const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [] });
+const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['faq', 'FAQ'], ['seo', 'SEO']];
+const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [], seoTitle: '', seoDesc: '', seoKeyword: '', tagsText: '', slug: '' });
 
 export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
@@ -19,7 +20,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const tours = d.units.filter((u) => u.service === 'tour-sumatera');
   const open = (u) => {
     setTab('info'); setFiles([]);
-    setF(u ? { ...blank(), ...u, imgs: carImgs(u, 12), itinerary: u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }], priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: u.faq || [] } : blank());
+    setF(u ? { ...blank(), ...u, imgs: carImgs(u, 12), itinerary: u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }], priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: u.faq || [], tagsText: (u.tags || []).join(', ') } : blank());
   };
   useEffect(() => {
     if (!intent) return;
@@ -41,11 +42,12 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
         const p = {}; cur.forEach((c) => { const v = Number(r.p?.[c.code]); if (v > 0) p[c.code] = v; });
         return { car: r.car.trim(), p };
       });
-      const id = f.id || uniqueSlug(slugify(f.name) || 'tour', d.units.map((x) => x.id));
+      const id = f.id || uniqueSlug(slugify(f.slug || f.name) || 'tour', d.units.map((x) => x.id));
       await setDoc(doc(db, 'units', id), {
         service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: f.desc || '', about: f.about || '',
         itinerary: f.itinerary.filter((x) => x.title?.trim() || x.desc?.trim()), priceRows, priceNote: f.priceNote || '',
-        faq: f.faq.filter((x) => x.q?.trim() && x.a?.trim()), imgs, img: imgs[0] || '', created: f.created || new Date().toISOString(),
+        faq: f.faq.filter((x) => x.q?.trim() && x.a?.trim()), imgs,
+        seoTitle: (f.seoTitle || '').trim(), seoDesc: (f.seoDesc || '').trim(), seoKeyword: (f.seoKeyword || '').trim().toLowerCase(), tags: parseTags(f.tagsText), img: imgs[0] || '', created: f.created || new Date().toISOString(),
       });
     }, 'Paket tour tersimpan');
     if (ok) setF(null);
@@ -62,7 +64,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
         <div className="ad-grid">{tours.map((u) => (
           <article className="ad-item" key={u.id}>
             <div className="ad-im">{carImgs(u)[0] ? <img src={carImgs(u)[0]} alt="" /> : <Icon n="compass" size={34} />}{u.duration && <span className="ad-tag">{u.duration}</span>}</div>
-            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p><div className="ad-sts"><Badge ok={carImgs(u).length > 0}>Foto</Badge><Badge ok={!!u.itinerary?.length}>Itinerary</Badge><Badge ok={!!(u.priceRows?.length || u.price)}>Harga</Badge></div></div>
+            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p><div className="ad-sts"><Badge ok={carImgs(u).length > 0}>Foto</Badge><Badge ok={!!(u.seoTitle && u.seoDesc)}>SEO</Badge><Badge ok={!!u.itinerary?.length}>Itinerary</Badge><Badge ok={!!(u.priceRows?.length || u.price)}>Harga</Badge></div></div>
             <div className="ad-ia"><a className="ad-btn sm ghost" href={`/paket-tour/${u.id}`} target="_blank" rel="noopener"><Icon n="ext" size={15} /></a><button className="ad-btn sm ghost" onClick={() => open(u)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(u)} aria-label={`Hapus ${u.name}`}><Icon n="trash" size={15} /></button></div>
           </article>))}</div>
       ) : <Empty icon="compass" title="Belum ada paket tour" text="Buat paket pertama, misalnya Danau Toba atau Bukit Lawang."><button className="ad-btn" onClick={() => open(null)}>Tambah paket tour</button></Empty>}
@@ -105,6 +107,29 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
               <button type="button" className="ad-btn ghost" onClick={() => set('priceRows', [...f.priceRows, { car: '', p: {} }])}><Icon n="plus" size={16} />Tambah jenis mobil</button>
               <Field label="Catatan harga" hint="Misalnya apa yang termasuk dan tidak termasuk. Awali baris dengan - untuk poin."><textarea rows="5" value={f.priceNote} onChange={(e) => set('priceNote', e.target.value)} /></Field>
             </>}
+            {tab === 'seo' && (() => {
+              const auto = tourSeoAuto(f);
+              const slug = f.id || slugify(f.slug || f.name);
+              const r = tourSeoReport(f, slug);
+              const T = (f.seoTitle || '').trim() || auto.title, D = (f.seoDesc || '').trim() || auto.desc;
+              return <>
+                <p className="ad-note">Tag SEO menentukan bagaimana paket ini tampil di Google, Facebook, dan WhatsApp. Kolom yang dikosongkan diisi otomatis dari nama, durasi, dan highlight paket.</p>
+                <div><button type="button" className="ad-btn ghost" onClick={() => setF({ ...f, seoTitle: auto.title, seoDesc: auto.desc, seoKeyword: auto.keyword, tagsText: auto.tags.join(', ') })}><Icon n="spark" size={16} />Isi otomatis dari data paket</button></div>
+                <div className="serp" aria-label="Pratinjau tampilan di Google">
+                  <span className="serp-u">{SITE.replace(/^https?:\/\//, '')} › paket-tour › {slug || '…'}</span>
+                  <span className="serp-t">{T || 'Judul paket'}</span>
+                  <span className="serp-d">{D || 'Deskripsi paket akan tampil di sini.'}</span>
+                </div>
+                <Field label="Judul untuk Google" count={`${(f.seoTitle || '').length}/60`} hint="Tanpa nama situs (otomatis ditambahkan di belakang). Contoh: Paket Tour Danau Toba 3 Hari 2 Malam dari Medan"><input maxLength={70} value={f.seoTitle || ''} onChange={(e) => set('seoTitle', e.target.value)} placeholder={auto.title} /></Field>
+                <Field label="Deskripsi untuk Google" count={`${(f.seoDesc || '').length}/155`} hint="Sebut tujuan, durasi, keunggulan, dan ajakan memesan."><textarea rows="3" maxLength={170} value={f.seoDesc || ''} onChange={(e) => set('seoDesc', e.target.value)} placeholder={auto.desc} /></Field>
+                <Field label="Kata kunci utama" hint="Satu frasa yang paling ingin Anda kuasai, huruf kecil. Contoh: paket tour danau toba"><input value={f.seoKeyword || ''} onChange={(e) => set('seoKeyword', e.target.value)} placeholder={auto.keyword} /></Field>
+                <Field label="Tag SEO" hint="Pisahkan dengan koma, 3-8 tag. Contoh: tour danau toba, wisata samosir, sewa mobil toba"><textarea rows="2" value={f.tagsText || ''} onChange={(e) => set('tagsText', e.target.value)} placeholder={auto.tags.join(', ')} /></Field>
+                {!f.id && <Field label="Alamat halaman (slug)" hint={`Hasil: ${SITE.replace(/^https?:\/\//, '')}/paket-tour/${slug || '…'}`}><input value={f.slug || ''} onChange={(e) => set('slug', e.target.value)} placeholder="otomatis dari nama paket" /></Field>}
+                {f.id && <p className="ad-hint">Alamat halaman: <b>/paket-tour/{f.id}</b> (tidak diubah agar link yang sudah dibagikan tetap jalan)</p>}
+                <div className="ad-sec"><h4>Skor SEO: {r.score}/100</h4>
+                  <ul className="ad-seo">{r.items.map((i) => <li key={i.label} className={i.good ? 'ok' : 'no'}><Icon n={i.good ? 'check' : 'info'} size={16} /><span><b>{i.label}</b>{!i.good && <em>{i.tip}</em>}</span></li>)}</ul></div>
+              </>;
+            })()}
             {tab === 'faq' && <>
               {f.faq.map((x, i) => (
                 <div className="ad-rep" key={i}>
