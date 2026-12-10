@@ -78,7 +78,7 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
     const clean = html ? cleanHtml(html) : '';
     if (toText(clean) || /<img/.test(clean)) { insertHtml(clean); return; }
     if (imgs.length) { upload(imgs); return; }
-    if (text) insertHtml(textToHtml(text));
+    if (text) insertHtml(cleanHtml(textToHtml(text)));
   };
   const onDrop = (e) => {
     const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => f.type.startsWith('image/'));
