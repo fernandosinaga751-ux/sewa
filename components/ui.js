@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { priceList, minPrice, rp, waLink, carImgs, tourFrom } from '@/lib/utils';
+import { bodyHtml } from '@/lib/richtext';
 import { Icon } from './icons';
 import Slider from './Slider';
 import PhotoGrid from './PhotoGrid';
@@ -57,9 +58,9 @@ export function PriceTable({ c, s }) {
   );
 }
 
-export function Body({ text }) {
-  return String(text || '').split(/\n\s*\n/).map((p, i) =>
-    p.startsWith('## ') ? <h2 key={i}>{p.slice(3)}</h2> : <p key={i}>{p}</p>);
+// Isi artikel: HTML hasil editor (sudah dibersihkan), atau teks lama dengan "## subjudul"
+export function Body({ text, fmt }) {
+  return <div className="prose" dangerouslySetInnerHTML={{ __html: bodyHtml(text, fmt) }} />;
 }
 
 // Ilustrasi hero: mobil melaju (roda berputar, marka jalan bergerak)

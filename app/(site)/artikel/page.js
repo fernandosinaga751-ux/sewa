@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getPosts } from '@/lib/data';
 import { Photo, PageHead } from '@/components/ui';
 import { tgl } from '@/lib/utils';
+import { excerpt } from '@/lib/richtext';
 
 export const revalidate = 60;
 export const metadata = {
@@ -19,7 +20,7 @@ export default async function Artikel() {
         <div className="grid">{posts.map((p) => (
           <article className="car" key={p.id}>
             <Link href={`/artikel/${p.id}`} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={p.img} alt="" /></Link>
-            <div className="car-b"><p className="m">{tgl(p.date)}</p><h2><Link href={`/artikel/${p.id}`}>{p.title}</Link></h2><p className="m">{p.desc}</p></div>
+            <div className="car-b"><p className="m">{tgl(p.date)}</p><h2><Link href={`/artikel/${p.id}`}>{p.title}</Link></h2><p className="m">{p.desc || excerpt(p.body, p.fmt, 140)}</p></div>
           </article>))}</div>
         {!posts.length && <p className="empty">Belum ada artikel.</p>}
       </div>

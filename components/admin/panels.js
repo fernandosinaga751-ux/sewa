@@ -5,6 +5,8 @@ import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
 import { PRICE, slugify, minPrice, rp, carImgs, tgl } from '@/lib/utils';
 import { Icon } from '@/components/icons';
+import RichEditor from '@/components/RichEditor';
+import { cleanHtml, editorHtml, toText, excerpt, wordCount } from '@/lib/richtext';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
 const iso = () => new Date().toISOString();
@@ -244,8 +246,9 @@ export function ServicesPanel({ d, reload, notify, intent, clearIntent }) {
 export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
   const [files, setFiles] = useState([]);
+  const [pv, setPv] = useState(false);
   const [busy, run] = useSaver(notify, reload);
-  const open = (p) => { setFiles([]); setF(p ? { ...p } : { title: '', desc: '', body: '', img: '' }); };
+  const open = (p) => { setFiles([]); setPv(false); setF(p ? { ...p, body: editorHtml(p.body, p.fmt) } : { title: '', desc: '', body: '', img: '' }); };
   useEffect(() => {
     if (!intent) return;
     if (intent.action === 'new') open(null);
@@ -256,12 +259,22 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
   const save = async () => {
     const ok = await run(async () => {
       if (!f.title?.trim()) throw new Error('Judul wajib diisi');
+      const body = cleanHtml(f.body);
+      if (!toText(body) && !/<img/.test(body)) throw new Error('Isi artikel masih kosong');
       const img = files[0] ? await toCloud(files[0]) : f.img || '';
-      await setDoc(doc(db, 'posts', f.id || slugify(f.title)), { title: f.title.trim(), desc: f.desc || '', body: f.body || '', img, date: f.date || iso(), updated: iso() });
+      let id = f.id;
+      if (!id) {
+        const base = slugify(f.title) || 'artikel';
+        id = base;
+        for (let n = 2; d.posts.some((x) => x.id === id); n++) id = `${base}-${n}`;
+      }
+      const desc = (f.desc || '').trim() || excerpt(body, 'html', 155);
+      await setDoc(doc(db, 'posts', id), { title: f.title.trim(), desc, body, fmt: 'html', img, date: f.date || iso(), updated: iso() });
     }, 'Artikel tersimpan');
     if (ok) setF(null);
   };
   const del = async (p) => { if (await ask({ title: 'Hapus artikel ini?', text: `"${p.title}" akan hilang dari website.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'posts', p.id)), 'Artikel dihapus'); };
+  const words = f ? wordCount(f.body, 'html') : 0;
   return (
     <>
       <Head title="Artikel" desc="Tulis artikel rutin agar website lebih mudah ditemukan di Google.">
@@ -271,7 +284,7 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
         <div className="ad-list">{d.posts.map((p) => (
           <article className="ad-row" key={p.id}>
             <Thumb src={p.img} />
-            <div className="ad-rb"><h3>{p.title}</h3><p>{tgl(p.date)}{p.desc ? ` · ${p.desc.slice(0, 70)}` : ''}</p></div>
+            <div className="ad-rb"><h3>{p.title}</h3><p>{tgl(p.date)}{(p.desc || p.body) ? ` · ${(p.desc || excerpt(p.body, p.fmt, 70)).slice(0, 70)}` : ''}</p></div>
             <button className="ad-btn sm ghost" onClick={() => open(p)}><Icon n="edit" size={15} />Edit</button>
             <button className="ad-btn sm danger" onClick={() => del(p)} aria-label="Hapus artikel"><Icon n="trash" size={15} /></button>
           </article>))}</div>
@@ -280,8 +293,18 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
         footer={<><button className="ad-btn ghost" onClick={() => setF(null)}>Batal</button><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Terbitkan'}</button></>}>
         {f && <div className="ad-form">
           <Field label="Judul"><input value={f.title} onChange={(e) => set('title', e.target.value)} /></Field>
-          <Field label="Deskripsi singkat untuk Google" count={`${(f.desc || '').length}/155`}><input maxLength={160} value={f.desc} onChange={(e) => set('desc', e.target.value)} /></Field>
-          <Field label="Isi artikel" hint="Pisahkan paragraf dengan baris kosong. Awali baris dengan ## untuk subjudul."><textarea rows="14" value={f.body} onChange={(e) => set('body', e.target.value)} /></Field>
+          <Field label="Deskripsi singkat untuk Google" count={`${(f.desc || '').length}/155`} hint="Boleh dikosongkan: akan dibuat otomatis dari awal isi artikel."><input maxLength={160} value={f.desc || ''} onChange={(e) => set('desc', e.target.value)} /></Field>
+          <div className="ad-f">
+            <span className="ad-l">Isi artikel<em>{words} kata · ± {Math.max(1, Math.round(words / 200))} menit baca</em></span>
+            <div className="re-tabs" role="tablist" aria-label="Mode isi artikel">
+              <button type="button" role="tab" aria-selected={!pv} className={!pv ? 'on' : ''} onClick={() => setPv(false)}>Tulis</button>
+              <button type="button" role="tab" aria-selected={pv} className={pv ? 'on' : ''} onClick={() => setPv(true)}>Pratinjau</button>
+            </div>
+            <div style={{ display: pv ? 'none' : 'block' }}>
+              <RichEditor value={f.body} onChange={(h) => set('body', h)} onError={(m) => notify(m, 'err')} imgAlt={f.title || ''} />
+            </div>
+            {pv && <div className="re-pv prose" dangerouslySetInnerHTML={{ __html: cleanHtml(f.body, { render: true }) || '<p>Belum ada isi.</p>' }} />}
+          </div>
           <div className="ad-sec"><h4>Gambar utama</h4>
             <PhotoPicker imgs={f.img ? [f.img] : []} setImgs={(v) => set('img', v[0] || '')} files={files} setFiles={setFiles} max={1} onError={(m) => notify(m, 'err')} /></div>
         </div>}

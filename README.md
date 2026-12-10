@@ -61,3 +61,11 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 1. Buka email/Deployments di Vercel, klik deployment yang gagal, lalu buka **Build Logs**. Pesan error sebenarnya ada di sana (bukan di email).
 2. Penyebab paling sering setelah memperbarui file: **file lama tertinggal** di repo. Halaman publik sekarang ada di `app/(site)/`. Jika `app/page.js`, `app/armada`, `app/artikel`, `app/kontak`, atau `app/layanan` masih ada di repo, build gagal dengan pesan "You cannot have two parallel pages". Skrip `scripts/clean-stale.js` menghapusnya otomatis saat build, tetapi sebaiknya hapus juga dari GitHub.
 3. Pastikan semua Environment Variables di `.env.example` sudah terisi di Vercel.
+
+## 9. Menulis artikel (copy-paste dan bagikan)
+- Admin > Artikel > Tulis artikel memakai editor dengan toolbar (H2/H3, tebal, miring, daftar, kutipan, rata teks, tautan, gambar, tabel dari paste).
+- **Paste dari Word, Google Docs, atau website** tetap tampil sama (judul, tebal, miring, daftar, tautan, gambar, tabel). Format sampah (font, warna, ukuran) dan kode berbahaya dibuang otomatis. **Ctrl+Shift+V** menempel sebagai teks biasa (baris `## Judul`, `- poin`, `1. nomor`, dan `**tebal**` otomatis dikenali).
+- Gambar bisa di-paste (screenshot), diseret ke editor, atau lewat tombol gambar; otomatis masuk Cloudinary.
+- Tab **Pratinjau** menampilkan hasil seperti di website. Deskripsi Google boleh dikosongkan, dibuat otomatis dari isi artikel.
+- Artikel lama (teks dengan `## subjudul`) tetap tampil normal; saat diedit otomatis dibuka di editor baru.
+- Setiap artikel punya tombol bagikan: Facebook, WhatsApp, X, Gmail (Google), Email, Salin link, dan menu Bagikan bawaan HP. Pratinjau di Facebook/WhatsApp memakai judul, deskripsi, dan gambar utama artikel. Jika preview lama masih muncul, tempel link di https://developers.facebook.com/tools/debug/ lalu klik "Scrape Again".
