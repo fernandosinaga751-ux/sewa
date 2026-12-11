@@ -15,3 +15,10 @@ if (!fs.existsSync(path.join(app, '(site)', 'page.js'))) process.exit(0);
     console.log(`[clean-stale] dihapus sisa file lama: app/${name}`);
   }
 });
+
+// Folder (site)/artikel diganti (site)/panduan-wisata. Hapus sisa folder lama jika file baru hanya ditimpa.
+const oldPosts = path.join(app, '(site)', 'artikel');
+if (fs.existsSync(path.join(app, '(site)', 'panduan-wisata')) && fs.existsSync(oldPosts)) {
+  fs.rmSync(oldPosts, { recursive: true, force: true });
+  console.log('[clean-stale] dihapus sisa file lama: app/(site)/artikel');
+}

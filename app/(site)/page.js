@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCars, getPosts, getSettings } from '@/lib/data';
+import { getCars, getPosts, getProofs, getSettings } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import Image from 'next/image';
@@ -7,6 +7,7 @@ import { waLink, tel, tgl, carImgs } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 import RotatingWord from '@/components/RotatingWord';
 import { FAQ, faqLd } from '@/lib/faq';
+import { Testimonials, Handovers } from '@/components/Proof';
 
 export const revalidate = 60;
 export const metadata = { alternates: { canonical: '/' } };
@@ -27,7 +28,7 @@ const ROT = ['Sewa Mobil', 'Rental Mobil', 'Rental Lepas Kunci', 'Airport Transf
 const WORDS = ['Lepas Kunci', 'Dengan Sopir', 'All Inclusive', 'Car Wedding', 'Airport Transfer', 'Tour Sumatera'];
 
 export default async function Home() {
-  const [s, cars, posts] = await Promise.all([getSettings(), getCars(), getPosts()]);
+  const [s, cars, posts, testi, hand] = await Promise.all([getSettings(), getCars(), getPosts(), getProofs('testimoni'), getProofs('serah-terima')]);
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
   const bg = cars.map(carImgs).find((a) => a.length)?.[0];
   const ld = faqLd();
@@ -122,17 +123,23 @@ export default async function Home() {
         </ol>
       </section>
 
+      {(testi.length > 0 || hand.length > 0) && <section className="w sec proof">
+        <div className="sh2"><h2>Dipercaya pelanggan di Medan</h2><Link className="lnk" href="/testimoni">Lihat semua</Link></div>
+        {testi.length > 0 && <Testimonials items={testi.slice(0, 3)} />}
+        {hand.length > 0 && <><h3 className="proof-h">Foto serah terima unit</h3><Handovers items={hand.slice(0, 4)} /></>}
+      </section>}
+
       <section className="w sec faq">
         <h2>Pertanyaan yang sering diajukan seputar sewa mobil di Medan</h2>
         {FAQ.map(([q, a], i) => <details key={q} className="fq" open={i === 0}><summary><h3>{q}</h3><Icon n="chev" size={20} /></summary><p>{a}</p></details>)}
       </section>
 
       {posts.length > 0 && <section className="w sec">
-        <div className="sh2"><h2>Artikel terbaru</h2><Link className="lnk" href="/artikel">Semua artikel</Link></div>
+        <div className="sh2"><h2>Panduan Wisata terbaru</h2><Link className="lnk" href="/panduan-wisata">Semua panduan</Link></div>
         <div className="grid">{posts.slice(0, 3).map((p) => (
           <article className="car" key={p.id}>
-            <Link href={`/artikel/${p.id}`} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={p.img} alt="" /></Link>
-            <div className="car-b"><p className="m">{tgl(p.date)}</p><h3><Link href={`/artikel/${p.id}`}>{p.title}</Link></h3><p className="m">{p.desc}</p></div>
+            <Link href={`/panduan-wisata/${p.id}`} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={p.img} alt="" /></Link>
+            <div className="car-b"><p className="m">{tgl(p.date)}</p><h3><Link href={`/panduan-wisata/${p.id}`}>{p.title}</Link></h3><p className="m">{p.desc}</p></div>
           </article>))}</div>
       </section>}
 

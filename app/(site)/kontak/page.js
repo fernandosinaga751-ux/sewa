@@ -1,7 +1,7 @@
 import { getSettings } from '@/lib/data';
 import { PageHead } from '@/components/ui';
 import { Icon } from '@/components/icons';
-import { tel, waLink, mapSrc, mapLink, socialUrl } from '@/lib/utils';
+import { tel, waLink, mapSrc, mapLink, socialUrl, hoursText } from '@/lib/utils';
 
 export const revalidate = 60;
 export const metadata = {
@@ -27,7 +27,7 @@ export default async function Kontak() {
           </div>
           <div className="cc">
             <span className="ic"><Icon n="phone" size={22} /></span><h2>Telepon</h2>
-            <p>Hubungi langsung untuk pemesanan dan pertanyaan.</p>
+            <p>Hubungi langsung untuk pemesanan dan pertanyaan. <b>{hoursText(s)}</b>.</p>
             <p className="big-n"><a href={tel(s.phone1)}>{s.phone1}</a></p>
             {s.phone2 && <p className="big-n"><a href={tel(s.phone2)}>{s.phone2}</a></p>}
           </div>

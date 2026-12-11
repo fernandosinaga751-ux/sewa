@@ -17,7 +17,7 @@ export default function Palette({ open, onClose, d, go, toggleTheme }) {
       ...NAV.map(([k, n, ic]) => ({ g: 'Pindah ke', t: n, ic, run: () => go(k) })),
       { g: 'Buat baru', t: 'Tambah mobil', ic: 'plus', run: () => go('cars', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tambah paket tour', ic: 'plus', run: () => go('tours', { action: 'new' }) },
-      { g: 'Buat baru', t: 'Tulis artikel', ic: 'plus', run: () => go('posts', { action: 'new' }) },
+      { g: 'Buat baru', t: 'Tulis panduan wisata', ic: 'plus', run: () => go('posts', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tambah unit Car Wedding', ic: 'heart', run: () => go('services', { action: 'new', svc: 'car-wedding' }) },
       { g: 'Buat baru', t: 'Tambah unit Airport Transfer', ic: 'plane', run: () => go('services', { action: 'new', svc: 'airport-transfer' }) },
       { g: 'Pengaturan', t: 'Kontak, WhatsApp & alamat', ic: 'phone', run: () => go('settings', { tab: 'kontak' }) },
@@ -30,7 +30,7 @@ export default function Palette({ open, onClose, d, go, toggleTheme }) {
     ];
     d.cars.forEach((c) => a.push({ g: 'Mobil', t: c.name, sub: c.type, ic: 'car', run: () => go('cars', { action: 'edit', id: c.id }) }));
     d.units.forEach((u) => a.push({ g: u.service === 'tour-sumatera' ? 'Paket tour' : 'Unit layanan', t: u.name || (u.desc || 'Unit').slice(0, 50), sub: SVN[u.service], ic: u.service === 'tour-sumatera' ? 'compass' : u.service === 'car-wedding' ? 'heart' : 'plane', run: () => go(u.service === 'tour-sumatera' ? 'tours' : 'services', { action: 'edit', id: u.id, svc: u.service }) }));
-    d.posts.forEach((p) => a.push({ g: 'Artikel', t: p.title, ic: 'doc', run: () => go('posts', { action: 'edit', id: p.id }) }));
+    d.posts.forEach((p) => a.push({ g: 'Panduan Wisata', t: p.title, ic: 'doc', run: () => go('posts', { action: 'edit', id: p.id }) }));
     return a;
   }, [d, go, toggleTheme]);
 
@@ -47,7 +47,7 @@ export default function Palette({ open, onClose, d, go, toggleTheme }) {
   return (
     <div className="ad-pov" onClick={onClose}>
       <div className="ad-pal" role="dialog" aria-modal="true" aria-label="Cari dan perintah cepat" onClick={(e) => e.stopPropagation()} onKeyDown={key}>
-        <div className="ad-pal-i"><Icon n="search" size={19} /><input ref={inp} placeholder="Cari mobil, paket, artikel, atau perintah…" value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} /><kbd>Esc</kbd></div>
+        <div className="ad-pal-i"><Icon n="search" size={19} /><input ref={inp} placeholder="Cari mobil, paket, panduan, atau perintah…" value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} /><kbd>Esc</kbd></div>
         <ul>
           {list.map((x, n) => (
             <li key={n} className={n === i ? 'on' : ''} onMouseEnter={() => setI(n)} onClick={() => pick(x)}>

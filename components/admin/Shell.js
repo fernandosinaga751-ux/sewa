@@ -7,7 +7,8 @@ export const NAV = [
   ['cars', 'Armada & Harga', 'car', 'Armada'],
   ['services', 'Car Wedding & Airport', 'heart', 'Layanan'],
   ['tours', 'Paket Tour', 'compass', 'Tour'],
-  ['posts', 'Artikel', 'doc', 'Artikel'],
+  ['posts', 'Panduan Wisata', 'doc', 'Panduan'],
+  ['proofs', 'Testimoni & Serah Terima', 'star', 'Testimoni'],
   ['settings', 'Pengaturan Web', 'gear', 'Atur'],
 ];
 

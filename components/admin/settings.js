@@ -12,6 +12,7 @@ const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand
 const pick = (s) => JSON.stringify({
   name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
   siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
+  legalName: (s.legalName || '').trim(), legalNote: (s.legalNote || '').trim(), open24: s.open24 !== false, hoursFrom: s.hoursFrom || '08:00', hoursTo: s.hoursTo || '20:00',
   currencies: s.currencies.map((c) => ({ code: String(c.code).trim().toUpperCase(), symbol: String(c.symbol).trim() || String(c.code).trim().toUpperCase(), name: String(c.name).trim() })),
 });
 
@@ -58,6 +59,13 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
             <Field label="No WhatsApp" hint="Untuk semua tombol WhatsApp. Format 08… otomatis diubah ke 62…"><input value={s.wa} onChange={(e) => set('wa', e.target.value)} /></Field>
           </div>
           <Field label="Alamat"><textarea rows="2" value={s.address} onChange={(e) => set('address', e.target.value)} /></Field>
+          <div className="ad-sec"><h4>Identitas usaha & jam operasional</h4>
+            <p>Tampil di footer website dan di data bisnis Google. Badan usaha resmi dan jam buka membuat bisnis tampak lebih kredibel.</p>
+            <Field label="Nama badan usaha resmi" hint="Contoh: CV Dearma Jaya Transport atau PT Nama Perusahaan Anda."><input value={s.legalName || ''} onChange={(e) => set('legalName', e.target.value)} placeholder="CV / PT pengelola" /></Field>
+            <Field label="Keterangan legalitas (opsional)" hint="Contoh: NIB 1234567890123 · Terdaftar Kemenkumham. Tulis hanya nomor yang benar-benar Anda miliki."><input value={s.legalNote || ''} onChange={(e) => set('legalNote', e.target.value)} /></Field>
+            <Field label="Jam operasional"><select value={s.open24 === false ? 'jam' : '24'} onChange={(e) => set('open24', e.target.value === '24')}><option value="24">Buka 24 Jam setiap hari</option><option value="jam">Atur jam buka dan tutup</option></select></Field>
+            {s.open24 === false && <div className="ad-r2"><Field label="Buka pukul"><input type="time" value={s.hoursFrom || '08:00'} onChange={(e) => set('hoursFrom', e.target.value)} /></Field><Field label="Tutup pukul"><input type="time" value={s.hoursTo || '20:00'} onChange={(e) => set('hoursTo', e.target.value)} /></Field></div>}
+          </div>
           <Field label="Kata kunci peta (opsional)" hint="Isi jika peta di halaman Kontak kurang pas, misalnya nama tempat + alamat."><input value={s.mapQuery || ''} onChange={(e) => set('mapQuery', e.target.value)} /></Field>
         </>}
         {tab === 'sosial' && <div className="ad-r2">

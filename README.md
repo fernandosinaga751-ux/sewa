@@ -33,7 +33,7 @@ git push -u origin main
 
 ## 5. Admin
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
-Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/artikel. Di HP, menu ada di bar bawah.
+Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/panduan-wisata. Di HP, menu ada di bar bawah.
 Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
 - **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
 - **Pengaturan Web > Mata Uang**: atur mata uang (kode, simbol, nama). Yang pertama jadi default; pengunjung bisa berganti mata uang di halaman paket.
@@ -55,15 +55,15 @@ Efek gerak saat scroll ada di `components/ScrollFX.js` (memakai atribut `data-pa
 2. Buat Google Business Profile dengan nama, alamat, nomor yang sama persis dengan website.
 3. Isi foto asli tiap mobil, harga semua paket, dan tulis artikel rutin.
 
-Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Untuk memindahkannya ke Cloudinary, edit mobil/artikel tersebut dan unggah ulang fotonya.
+Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Untuk memindahkannya ke Cloudinary, edit mobil/panduan-wisata tersebut dan unggah ulang fotonya.
 
 ## Jika deploy di Vercel gagal ("npm run build exited with 1")
 1. Buka email/Deployments di Vercel, klik deployment yang gagal, lalu buka **Build Logs**. Pesan error sebenarnya ada di sana (bukan di email).
-2. Penyebab paling sering setelah memperbarui file: **file lama tertinggal** di repo. Halaman publik sekarang ada di `app/(site)/`. Jika `app/page.js`, `app/armada`, `app/artikel`, `app/kontak`, atau `app/layanan` masih ada di repo, build gagal dengan pesan "You cannot have two parallel pages". Skrip `scripts/clean-stale.js` menghapusnya otomatis saat build, tetapi sebaiknya hapus juga dari GitHub.
+2. Penyebab paling sering setelah memperbarui file: **file lama tertinggal** di repo. Halaman publik sekarang ada di `app/(site)/`. Jika `app/page.js`, `app/armada`, `app/panduan-wisata`, `app/kontak`, atau `app/layanan` masih ada di repo, build gagal dengan pesan "You cannot have two parallel pages". Skrip `scripts/clean-stale.js` menghapusnya otomatis saat build, tetapi sebaiknya hapus juga dari GitHub.
 3. Pastikan semua Environment Variables di `.env.example` sudah terisi di Vercel.
 
 ## 9. Menulis artikel (copy-paste dan bagikan)
-- Admin > Artikel > Tulis artikel memakai editor dengan toolbar (H2/H3, tebal, miring, daftar, kutipan, rata teks, tautan, gambar, tabel dari paste).
+- Admin > Panduan Wisata > Tulis panduan memakai editor dengan toolbar (H2/H3, tebal, miring, daftar, kutipan, rata teks, tautan, gambar, tabel dari paste).
 - **Paste dari Word, Google Docs, atau website** tetap tampil sama (judul, tebal, miring, daftar, tautan, gambar, tabel). Format sampah (font, warna, ukuran) dan kode berbahaya dibuang otomatis. **Ctrl+Shift+V** menempel sebagai teks biasa (baris `## Judul`, `- poin`, `1. nomor`, dan `**tebal**` otomatis dikenali).
 - Gambar bisa di-paste (screenshot), diseret ke editor, atau lewat tombol gambar; otomatis masuk Cloudinary.
 - Tab **Pratinjau** menampilkan hasil seperti di website. Deskripsi Google boleh dikosongkan, dibuat otomatis dari isi artikel.
@@ -95,4 +95,11 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 **FAQ beranda**: edit di `lib/faq.js`. Teks di halaman dan data terstruktur FAQPage diambil dari daftar yang sama. Jaga jawaban 40-50 kata, diawali jawaban langsung. Sesuaikan isi (terutama syarat sewa) dengan ketentuan usaha Anda.
 
 **SEO paket tour**: Admin > Paket Tour > Edit > tab **SEO**. Isi judul Google (30-60 karakter), deskripsi (110-155), kata kunci utama, tag (3-8, pisahkan koma), dan slug untuk paket baru. Tombol "Isi otomatis" membuat saran dari nama, durasi, dan highlight. Kolom yang kosong tetap diisi otomatis di website. Tag dipakai di meta keywords, data terstruktur TouristTrip, dan tampil sebagai chip di halaman paket. Foto pertama jadi gambar preview Google/Facebook/WhatsApp.
+
+## 11. Identitas usaha, Panduan Wisata, dan Social Proof
+- **Identitas legal & jam buka**: Admin > Pengaturan Web > Kontak & Lokasi > "Identitas usaha & jam operasional". Isi nama badan usaha (CV/PT), keterangan legalitas (NIB dan sejenisnya, hanya yang benar-benar dimiliki), dan jam buka (default **Buka 24 Jam**). Tampil di footer, halaman Kontak, dan data bisnis Google (legalName + openingHoursSpecification).
+- **Menu Artikel diganti Panduan Wisata**: alamat baru `/panduan-wisata`. Link lama `/artikel/...` dialihkan permanen (308), jadi link yang sudah dibagikan tetap jalan. Data di database (koleksi `posts`) tidak berubah.
+- **Testimoni & Serah Terima**: Admin > Testimoni & Serah Terima. Tampil di beranda ("Dipercaya pelanggan di Medan") dan halaman `/testimoni`. Item bisa disembunyikan tanpa dihapus.
+- **WAJIB: perbarui aturan Firestore.** Salin isi `firestore.rules` ke Firebase Console > Firestore > Rules (ganti `GANTI_UID_ADMIN` dengan UID admin Anda) lalu Publish. Tanpa ini, koleksi `proofs` tidak bisa dibaca website maupun ditulis admin.
+- Jangan menambahkan bintang/rating ke data terstruktur Google dari testimoni milik sendiri: Google tidak menampilkannya untuk bisnis sendiri dan bisa dianggap menyesatkan.
 

@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons';
 import Shell from '@/components/admin/Shell';
 import { Overview, CarsPanel, ServicesPanel, PostsPanel } from '@/components/admin/panels';
 import ToursPanel from '@/components/admin/tours';
+import ProofsPanel from '@/components/admin/proofs';
 import SettingsPanel from '@/components/admin/settings';
 import Palette from '@/components/admin/Palette';
 import { ConfirmHost } from '@/components/admin/kit';
@@ -15,12 +16,15 @@ import { ConfirmHost } from '@/components/admin/kit';
 async function fetchAll() {
   const g = async (c) => (await getDocs(collection(db, c))).docs.map((x) => ({ id: x.id, ...x.data() }));
   const [cars, posts, units, st] = await Promise.all([g('cars'), g('posts'), g('units'), getDoc(doc(db, 'settings', 'site'))]);
+  // koleksi baru 'proofs': jika aturan Firestore belum diperbarui, jangan gagalkan seluruh dashboard
+  const proofs = await g('proofs').catch(() => []);
   const s = { ...DEFAULT_SETTINGS, ...(st.exists() ? st.data() : {}) };
   if (!Array.isArray(s.currencies) || !s.currencies.length) s.currencies = DEFAULT_SETTINGS.currencies;
   if (!Array.isArray(s.types) || !s.types.length) s.types = DEFAULT_SETTINGS.types;
   return {
     cars: cars.sort((a, b) => String(a.name).localeCompare(String(b.name))),
     posts: posts.sort((a, b) => String(b.date).localeCompare(String(a.date))),
+    proofs: proofs.sort((a, b) => String(b.date || b.created).localeCompare(String(a.date || a.created))),
     units: units.sort((a, b) => String(b.created).localeCompare(String(a.created))),
     s,
   };
@@ -39,7 +43,7 @@ function Login() {
   };
   return (
     <div className="ad-login">
-      <div className="ad-login-l"><span><Icon n="car" size={30} /></span><h1>Dashboard Admin</h1><p>Kelola armada, harga, paket tour, artikel, dan pengaturan website Anda.</p></div>
+      <div className="ad-login-l"><span><Icon n="car" size={30} /></span><h1>Dashboard Admin</h1><p>Kelola armada, harga, paket tour, panduan wisata, dan pengaturan website Anda.</p></div>
       <div className="ad-login-r">
         <h2>Masuk</h2><p>Gunakan akun admin Anda.</p>
         <div className="ad-form">
@@ -94,6 +98,7 @@ export default function Admin() {
           {view === 'services' && <ServicesPanel {...p} />}
           {view === 'tours' && <ToursPanel {...p} />}
           {view === 'posts' && <PostsPanel {...p} />}
+          {view === 'proofs' && <ProofsPanel {...p} />}
           {view === 'settings' && <SettingsPanel {...p} />}
         </div>
       )}

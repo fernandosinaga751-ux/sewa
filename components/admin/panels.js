@@ -42,13 +42,14 @@ export function Overview({ d, go, user }) {
     ['Unggah logo', !!s.logo, 'settings', { tab: 'brand' }],
     ['Unggah gambar preview link', !!s.ogImage, 'settings', { tab: 'brand' }],
     ['Isi judul & deskripsi beranda untuk Google', !!(s.homeTitle && s.homeDesc), 'settings', { tab: 'brand' }],
+    ['Tambah testimoni atau foto serah terima pelanggan', (d.proofs || []).length > 0, 'proofs', { action: 'new' }],
     ['Pasang Google Analytics (Measurement ID GA4)', !!s.ga4Id, 'settings', { tab: 'google' }],
     ['Isi kode Search Console (atau verifikasi lewat DNS)', !!s.gscCode, 'settings', { tab: 'google' }],
     ['Isi Instagram atau TikTok', !!(s.instagram || s.tiktok), 'settings', { tab: 'sosial' }],
     ['Semua mobil punya harga', d.cars.length > 0 && noPrice === 0, 'cars'],
     ['Semua mobil punya foto', d.cars.length > 0 && noPhoto === 0, 'cars'],
     ['Buat minimal 1 paket tour', tours.length > 0, 'tours', { action: 'new' }],
-    ['Tulis minimal 1 artikel', d.posts.length > 0, 'posts', { action: 'new' }],
+    ['Tulis minimal 1 panduan wisata', d.posts.length > 0, 'posts', { action: 'new' }],
   ];
   const done = checks.filter((c) => c[1]).length;
   const pct = Math.round((done / checks.length) * 100);
@@ -60,11 +61,11 @@ export function Overview({ d, go, user }) {
     ['Mobil', d.cars.length, 'car', 'cars', noPhoto || noPrice ? `${noPhoto} tanpa foto, ${noPrice} tanpa harga` : 'Semua lengkap'],
     ['Paket tour', tours.length, 'compass', 'tours', tours.length ? `${tours.filter((t) => t.itinerary?.length).length} punya itinerary` : 'Belum ada paket'],
     ['Unit layanan', others, 'heart', 'services', 'Car Wedding & Airport'],
-    ['Artikel', d.posts.length, 'doc', 'posts', d.posts[0] ? `Terbaru ${ago(d.posts[0].date)}` : 'Belum ada artikel'],
+    ['Panduan Wisata', d.posts.length, 'doc', 'posts', d.posts[0] ? `Terbaru ${ago(d.posts[0].date)}` : 'Belum ada panduan'],
   ];
   const icFor = (u) => (u.service === 'tour-sumatera' ? 'compass' : u.service === 'car-wedding' ? 'heart' : 'plane');
   const recent = [
-    ...d.posts.map((p) => ({ ic: 'doc', t: p.title, sub: 'Artikel', when: p.date, to: ['posts', { action: 'edit', id: p.id }] })),
+    ...d.posts.map((p) => ({ ic: 'doc', t: p.title, sub: 'Panduan Wisata', when: p.date, to: ['posts', { action: 'edit', id: p.id }] })),
     ...d.units.map((u) => ({ ic: icFor(u), t: u.name || (u.desc || 'Unit').slice(0, 44), sub: SVN[u.service], when: u.created, to: [u.service === 'tour-sumatera' ? 'tours' : 'services', { action: 'edit', id: u.id, svc: u.service }] })),
   ].filter((x) => x.when).sort((a, b) => String(b.when).localeCompare(String(a.when))).slice(0, 6);
   return (
@@ -72,7 +73,7 @@ export function Overview({ d, go, user }) {
       <section className="ad-hero b-hero">
         <div>
           <h2>{hello}, {(user.email || 'admin').split('@')[0]}</h2>
-          <p>Kelola armada, harga, paket tour, artikel, dan pengaturan website dari satu tempat. Perubahan tampil di website dalam sekitar 1 menit.</p>
+          <p>Kelola armada, harga, paket tour, panduan wisata, dan pengaturan website dari satu tempat. Perubahan tampil di website dalam sekitar 1 menit.</p>
           <div className="ad-qa"><button className="ad-btn" onClick={() => go('cars', { action: 'new' })}><Icon n="plus" size={17} />Tambah mobil</button><button className="ad-btn ghost-w" onClick={() => go('tours', { action: 'new' })}>Paket tour</button><button className="ad-btn ghost-w" onClick={() => go('posts', { action: 'new' })}>Artikel</button></div>
         </div>
         <div className="ad-ring" style={{ '--p': pct }}><b>{pct}%</b><small>lengkap</small></div>
@@ -87,7 +88,7 @@ export function Overview({ d, go, user }) {
         <div className="ad-bars">{byType.map(([t, n]) => <div key={t}><span>{t}</span><div><i style={{ width: `${(n / max) * 100}%` }} /></div><b>{n}</b></div>)}</div>
       </section>
       <section className="ad-card b-recent">
-        <h3>Aktivitas terbaru</h3><p className="ad-sub">Paket, unit, dan artikel yang baru ditambahkan.</p>
+        <h3>Aktivitas terbaru</h3><p className="ad-sub">Paket, unit, dan panduan yang baru ditambahkan.</p>
         {recent.length ? <ul className="ad-act">{recent.map((r, i) => <li key={i}><button onClick={() => go(...r.to)}><span><Icon n={r.ic} size={17} /></span><div><b>{r.t}</b><small>{r.sub}</small></div><time>{ago(r.when)}</time></button></li>)}</ul> : <p className="ad-muted">Belum ada aktivitas.</p>}
       </section>
       <section className="ad-card b-chk">
@@ -245,7 +246,7 @@ export function ServicesPanel({ d, reload, notify, intent, clearIntent }) {
   );
 }
 
-// ---------- Artikel ----------
+// ---------- Panduan Wisata (koleksi 'posts') ----------
 export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
   const [files, setFiles] = useState([]);
@@ -263,21 +264,21 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
     const ok = await run(async () => {
       if (!f.title?.trim()) throw new Error('Judul wajib diisi');
       const body = cleanHtml(f.body);
-      if (!toText(body) && !/<img/.test(body)) throw new Error('Isi artikel masih kosong');
+      if (!toText(body) && !/<img/.test(body)) throw new Error('Isi panduan masih kosong');
       const img = files[0] ? await toCloud(files[0]) : f.img || '';
       let id = f.id;
       if (!id) id = uniqueSlug(slugify(f.slug || f.title) || 'artikel', d.posts.map((x) => x.id));
       const desc = (f.desc || '').trim() || excerpt(body, 'html', 155);
       await setDoc(doc(db, 'posts', id), { title: f.title.trim(), desc, body, fmt: 'html', img, date: f.date || iso(), updated: iso() });
-    }, 'Artikel tersimpan');
+    }, 'Panduan tersimpan');
     if (ok) setF(null);
   };
-  const del = async (p) => { if (await ask({ title: 'Hapus artikel ini?', text: `"${p.title}" akan hilang dari website.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'posts', p.id)), 'Artikel dihapus'); };
+  const del = async (p) => { if (await ask({ title: 'Hapus panduan ini?', text: `"${p.title}" akan hilang dari website.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'posts', p.id)), 'Artikel dihapus'); };
   const words = f ? wordCount(f.body, 'html') : 0;
   return (
     <>
-      <Head title="Artikel" desc="Tulis artikel rutin agar website lebih mudah ditemukan di Google.">
-        <button className="ad-btn" onClick={() => open(null)}><Icon n="plus" size={17} />Tulis artikel</button>
+      <Head title="Panduan Wisata" desc="Tulis panduan wisata rutin (rute, tips, destinasi) agar website lebih mudah ditemukan di Google.">
+        <button className="ad-btn" onClick={() => open(null)}><Icon n="plus" size={17} />Tulis panduan</button>
       </Head>
       {d.posts.length ? (
         <div className="ad-list">{d.posts.map((p) => (
@@ -285,19 +286,19 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
             <Thumb src={p.img} />
             <div className="ad-rb"><h3>{p.title}</h3><p>{tgl(p.date)}{(p.desc || p.body) ? ` · ${(p.desc || excerpt(p.body, p.fmt, 70)).slice(0, 70)}` : ''}</p></div>
             <button className="ad-btn sm ghost" onClick={() => open(p)}><Icon n="edit" size={15} />Edit</button>
-            <button className="ad-btn sm danger" onClick={() => del(p)} aria-label="Hapus artikel"><Icon n="trash" size={15} /></button>
+            <button className="ad-btn sm danger" onClick={() => del(p)} aria-label="Hapus panduan"><Icon n="trash" size={15} /></button>
           </article>))}</div>
-      ) : <Empty icon="doc" title="Belum ada artikel" text="Mulai dengan artikel seperti tips memilih rental mobil atau rute wisata dari Medan."><button className="ad-btn" onClick={() => open(null)}>Tulis artikel</button></Empty>}
-      <Drawer open={!!f} wide title={f?.id ? 'Edit artikel' : 'Tulis artikel'} onClose={() => setF(null)}
+      ) : <Empty icon="doc" title="Belum ada panduan wisata" text="Mulai dengan panduan seperti tips memilih rental mobil atau rute wisata dari Medan."><button className="ad-btn" onClick={() => open(null)}>Tulis artikel</button></Empty>}
+      <Drawer open={!!f} wide title={f?.id ? 'Edit panduan wisata' : 'Tulis panduan wisata'} onClose={() => setF(null)}
         footer={<><button className="ad-btn ghost" onClick={() => setF(null)}>Batal</button><button className="ad-btn" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Terbitkan'}</button></>}>
         {f && <div className="ad-form">
           <Field label="Judul"><input value={f.title} onChange={(e) => set('title', e.target.value)} /></Field>
           {f.id
-            ? <p className="ad-hint">Alamat artikel: <b>/artikel/{f.id}</b> (tidak diubah agar link yang sudah dibagikan tetap jalan)</p>
-            : <Field label="Alamat artikel (slug)" hint={`Hasil: ${SITE.replace(/^https?:\/\//, '')}/artikel/${slugify(f.slug || f.title) || '…'}`}><input placeholder="otomatis dari judul, contoh: tips-sewa-mobil-ke-danau-toba" value={f.slug || ''} onChange={(e) => set('slug', e.target.value)} /></Field>}
+            ? <p className="ad-hint">Alamat: <b>/panduan-wisata/{f.id}</b> (tidak diubah agar link yang sudah dibagikan tetap jalan)</p>
+            : <Field label="Alamat halaman (slug)" hint={`Hasil: ${SITE.replace(/^https?:\/\//, '')}/panduan-wisata/${slugify(f.slug || f.title) || '…'}`}><input placeholder="otomatis dari judul, contoh: tips-sewa-mobil-ke-danau-toba" value={f.slug || ''} onChange={(e) => set('slug', e.target.value)} /></Field>}
           <Field label="Deskripsi singkat untuk Google" count={`${(f.desc || '').length}/155`} hint="Boleh dikosongkan: akan dibuat otomatis dari awal isi artikel."><input maxLength={160} value={f.desc || ''} onChange={(e) => set('desc', e.target.value)} /></Field>
           <div className="ad-f">
-            <span className="ad-l">Isi artikel<em>{words} kata · ± {Math.max(1, Math.round(words / 200))} menit baca</em></span>
+            <span className="ad-l">Isi panduan<em>{words} kata · ± {Math.max(1, Math.round(words / 200))} menit baca</em></span>
             <div className="re-tabs" role="tablist" aria-label="Mode isi artikel">
               <button type="button" role="tab" aria-selected={!pv} className={!pv ? 'on' : ''} onClick={() => setPv(false)}>Tulis</button>
               <button type="button" role="tab" aria-selected={pv} className={pv ? 'on' : ''} onClick={() => setPv(true)}>Pratinjau</button>
@@ -313,7 +314,7 @@ export function PostsPanel({ d, reload, notify, intent, clearIntent }) {
             const r = seoReport({ title: f.title || '', desc: f.desc || '', body: f.body || '', img: f.img || files[0] ? 'ada' : '', slug: f.id || slugify(f.slug || f.title) });
             return (
               <div className="ad-sec"><h4>Skor SEO: {r.score}/100</h4>
-                <p>Saran agar artikel mudah ditemukan di Google. Tidak wajib dipenuhi semua.</p>
+                <p>Saran agar panduan mudah ditemukan di Google. Tidak wajib dipenuhi semua.</p>
                 <ul className="ad-seo">{r.items.map((i) => <li key={i.label} className={i.good ? 'ok' : 'no'}><Icon n={i.good ? 'check' : 'info'} size={16} /><span><b>{i.label}</b>{!i.good && <em>{i.tip}</em>}</span></li>)}</ul>
               </div>);
           })()}

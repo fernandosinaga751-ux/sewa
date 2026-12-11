@@ -4,8 +4,8 @@ service cloud.firestore {
     // Ganti GANTI_UID_ADMIN dengan UID user admin dari Firebase Authentication
     function isAdmin() { return request.auth != null && request.auth.uid == 'GANTI_UID_ADMIN'; }
     match /{col}/{id} {
-      allow read: if col in ['cars', 'posts', 'settings', 'units'];
-      allow write: if isAdmin() && col in ['cars', 'posts', 'settings', 'units'];
+      allow read: if col in ['cars', 'posts', 'settings', 'units', 'proofs'];
+      allow write: if isAdmin() && col in ['cars', 'posts', 'settings', 'units', 'proofs'];
     }
   }
 }
