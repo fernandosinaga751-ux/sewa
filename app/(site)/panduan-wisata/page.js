@@ -1,15 +1,14 @@
 import Link from 'next/link';
+import { pageMeta } from '@/lib/meta';
 import { getPosts } from '@/lib/data';
 import { Photo, PageHead } from '@/components/ui';
 import { tgl } from '@/lib/utils';
 import { excerpt } from '@/lib/richtext';
 
 export const revalidate = 60;
-export const metadata = {
-  title: 'Panduan Wisata Medan & Sumatera Utara: Tips Sewa Mobil dan Rute Liburan',
-  description: 'Tips memilih rental mobil, rute wisata, dan panduan sewa mobil di Medan dan sekitarnya.',
-  alternates: { canonical: '/panduan-wisata' },
-};
+export async function generateMetadata() {
+  return pageMeta({ title: 'Panduan Wisata Medan & Sumatera Utara: Tips Sewa Mobil dan Rute Liburan', description: 'Tips memilih rental mobil, rute wisata, dan panduan sewa mobil di Medan dan sekitarnya.', path: '/panduan-wisata' });
+}
 
 export default async function PanduanWisata() {
   const posts = await getPosts();

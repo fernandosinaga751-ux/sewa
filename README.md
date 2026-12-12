@@ -113,3 +113,8 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
   4. Di GA4: Admin > Events, tandai `generate_lead` sebagai Key event. Cek lewat Reports > Realtime.
 - Event yang dikirim website ke dataLayer: `click_whatsapp`, `click_telepon`, `click_email`, `generate_lead`, `share` (parameter: `link_text`, `method`, `page_path`).
 
+## 13. Template meta tag & schema untuk halaman baru
+- **Meta tag**: pakai `pageMeta()` dari `lib/meta.js` (contoh pemakaian ada di komentar file itu). Otomatis: title, description, canonical, Open Graph (og:url, og:site_name, og:image), dan Twitter Card.
+- **Schema JSON-LD**: pakai komponen `<JsonLd data={{...}} />` dari `components/ui.js`. Contoh ada di `app/(site)/layout.js` (bisnis), `lib/faq.js` (FAQ), dan halaman detail armada/paket tour/panduan wisata.
+- Setelah menambah halaman, daftarkan di `app/sitemap.js`, lalu uji di search.google.com/test/rich-results.
+

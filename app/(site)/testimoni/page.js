@@ -1,15 +1,14 @@
 import { getSettings, getProofs } from '@/lib/data';
+import { pageMeta } from '@/lib/meta';
 import { PageHead } from '@/components/ui';
 import { Testimonials, Handovers } from '@/components/Proof';
 import { Icon } from '@/components/icons';
 import { waLink } from '@/lib/utils';
 
 export const revalidate = 60;
-export const metadata = {
-  title: 'Testimoni Pelanggan & Foto Serah Terima Unit Rental Mobil Medan',
-  description: 'Ulasan pelanggan dan foto serah terima unit rental mobil di Medan: lepas kunci, dengan sopir, dan tour Sumatera Utara. Lihat pengalaman nyata penyewa kami.',
-  alternates: { canonical: '/testimoni' },
-};
+export async function generateMetadata() {
+  return pageMeta({ title: 'Testimoni Pelanggan & Foto Serah Terima Unit Rental Mobil Medan', description: 'Ulasan pelanggan dan foto serah terima unit rental mobil di Medan: lepas kunci, dengan sopir, dan tour Sumatera Utara. Lihat pengalaman nyata penyewa kami.', path: '/testimoni' });
+}
 
 export default async function Testimoni() {
   const [s, testi, hand] = await Promise.all([getSettings(), getProofs('testimoni'), getProofs('serah-terima')]);

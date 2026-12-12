@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { pageMeta } from '@/lib/meta';
 import { getCars, getPosts, getProofs, getSettings } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -10,7 +11,9 @@ import { FAQ, faqLd } from '@/lib/faq';
 import { Testimonials, Handovers } from '@/components/Proof';
 
 export const revalidate = 60;
-export const metadata = { alternates: { canonical: '/' } };
+export async function generateMetadata() {
+  return pageMeta({ path: '/' });
+}
 
 const PACK = [
   ['key', 'Lepas Kunci', 'Anda yang mengemudi sendiri.'],

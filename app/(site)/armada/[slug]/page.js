@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getCars, getSettings } from '@/lib/data';
 import { PriceTable, JsonLd, CarCard } from '@/components/ui';
 import Slider from '@/components/Slider';
+import { pageMeta } from '@/lib/meta';
 import { Icon } from '@/components/icons';
 import { SITE, minPrice, priceList, waLink, carImgs, cldUrl, OG_T } from '@/lib/utils';
 
@@ -14,12 +15,11 @@ export async function generateMetadata({ params }) {
   const c = (await getCars()).find((x) => x.id === params.slug);
   if (!c) return {};
   const m = minPrice(c);
-  return {
+  return pageMeta({
     title: `Sewa ${c.name} di Medan${m ? ' Mulai Rp ' + m.toLocaleString('id-ID') : ''}`,
     description: `Sewa ${c.name} di Medan: lepas kunci, dengan supir, all inclusive dalam & luar kota. ${c.desc || ''}`.slice(0, 158),
-    alternates: { canonical: `/armada/${c.id}` },
-    openGraph: { images: carImgs(c).slice(0, 1).map((u) => cldUrl(u, OG_T)) },
-  };
+    path: `/armada/${c.id}`, image: carImgs(c)[0],
+  });
 }
 
 export default async function Detail({ params }) {

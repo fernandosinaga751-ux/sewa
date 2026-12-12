@@ -1,13 +1,12 @@
 import { getCars, getSettings } from '@/lib/data';
+import { pageMeta } from '@/lib/meta';
 import { CarCard, JsonLd, PageHead } from '@/components/ui';
 import { SITE } from '@/lib/utils';
 
 export const revalidate = 60;
-export const metadata = {
-  title: 'Armada Rental Mobil Medan: Harga Sewa Lepas Kunci, Dengan Supir & All Inclusive',
-  description: 'Daftar armada sewa mobil di Medan lengkap dengan harga lepas kunci, mobil + supir, all inclusive dalam kota dan luar kota. Pesan mudah via WhatsApp.',
-  alternates: { canonical: '/armada' },
-};
+export async function generateMetadata() {
+  return pageMeta({ title: 'Armada Rental Mobil Medan: Harga Sewa Lepas Kunci, Dengan Supir & All Inclusive', description: 'Daftar armada sewa mobil di Medan lengkap dengan harga lepas kunci, mobil + supir, all inclusive dalam kota dan luar kota. Pesan mudah via WhatsApp.', path: '/armada' });
+}
 
 export default async function Armada() {
   const [s, cars] = await Promise.all([getSettings(), getCars()]);

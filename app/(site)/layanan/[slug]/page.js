@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { pageMeta } from '@/lib/meta';
 import Link from 'next/link';
 import { getUnits, getSettings } from '@/lib/data';
 import { UnitCard, TourCard, JsonLd, PageHead } from '@/components/ui';
@@ -10,10 +11,10 @@ export const revalidate = 60;
 
 export function generateStaticParams() { return SERVICES.map((s) => ({ slug: s.slug })); }
 
-export function generateMetadata({ params }) {
+export async function generateMetadata({ params }) {
   const v = getService(params.slug);
   if (!v) return {};
-  return { title: v.seoTitle, description: v.seoDesc, alternates: { canonical: `/layanan/${v.slug}` } };
+  return pageMeta({ title: v.seoTitle, description: v.seoDesc, path: `/layanan/${v.slug}` });
 }
 
 export default async function Layanan({ params }) {

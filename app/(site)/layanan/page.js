@@ -1,13 +1,12 @@
 import Link from 'next/link';
+import { pageMeta } from '@/lib/meta';
 import { PageHead } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { SERVICES } from '@/lib/services';
 
-export const metadata = {
-  title: 'Our Service: Car Wedding, Airport Transfer & Tour Sumatera',
-  description: 'Layanan rental mobil Medan: car wedding, airport transfer Bandara Kualanamu, dan tour Sumatera Utara. Pesan mudah lewat WhatsApp.',
-  alternates: { canonical: '/layanan' },
-};
+export async function generateMetadata() {
+  return pageMeta({ title: 'Our Service: Car Wedding, Airport Transfer & Tour Sumatera', description: 'Layanan rental mobil Medan: car wedding, airport transfer Bandara Kualanamu, dan tour Sumatera Utara. Pesan mudah lewat WhatsApp.', path: '/layanan' });
+}
 
 export default function Layanan() {
   return (

@@ -1,14 +1,13 @@
 import { getSettings } from '@/lib/data';
+import { pageMeta } from '@/lib/meta';
 import { PageHead } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { tel, waLink, mapSrc, mapLink, socialUrl, hoursText } from '@/lib/utils';
 
 export const revalidate = 60;
-export const metadata = {
-  title: 'Kontak & Alamat Rental Mobil Medan',
-  description: 'Hubungi rental mobil Medan terpercaya. Alamat, peta lokasi, telepon, WhatsApp, Instagram, dan TikTok untuk pemesanan sewa mobil.',
-  alternates: { canonical: '/kontak' },
-};
+export async function generateMetadata() {
+  return pageMeta({ title: 'Kontak & Alamat Rental Mobil Medan', description: 'Hubungi rental mobil Medan terpercaya. Alamat, peta lokasi, telepon, WhatsApp, Instagram, dan TikTok untuk pemesanan sewa mobil.', path: '/kontak' });
+}
 
 export default async function Kontak() {
   const s = await getSettings();
