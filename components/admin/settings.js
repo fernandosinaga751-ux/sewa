@@ -11,7 +11,7 @@ const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand
 
 const pick = (s) => JSON.stringify({
   name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
-  siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
+  siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gtmId: (s.gtmId || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
   legalName: (s.legalName || '').trim(), legalNote: (s.legalNote || '').trim(), open24: s.open24 !== false, hoursFrom: s.hoursFrom || '08:00', hoursTo: s.hoursTo || '20:00',
   currencies: s.currencies.map((c) => ({ code: String(c.code).trim().toUpperCase(), symbol: String(c.symbol).trim() || String(c.code).trim().toUpperCase(), name: String(c.name).trim() })),
 });
@@ -32,6 +32,7 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
     if (!codes.length || codes.some((c) => !c)) { setTab('mata'); throw new Error('Mata uang: kode tidak boleh kosong, minimal 1 mata uang'); }
     if (new Set(codes).size !== codes.length) { setTab('mata'); throw new Error('Kode mata uang tidak boleh sama'); }
     if (!s.types.length) { setTab('jenis'); throw new Error('Minimal 1 jenis mobil'); }
+    if (s.gtmId && !/^GTM-[A-Z0-9]{4,10}$/i.test(s.gtmId.trim())) { setTab('google'); throw new Error('ID Tag Manager harus berformat GTM-XXXXXXX'); }
     if (s.ga4Id && !/^G-[A-Z0-9]{6,14}$/i.test(s.ga4Id.trim())) { setTab('google'); throw new Error('Measurement ID GA4 harus berformat G-XXXXXXXXXX'); }
     const logo = logoF[0] ? await toCloud(logoF[0]) : s.logo || '';
     const ogImage = ogF[0] ? await toCloud(ogF[0]) : s.ogImage || '';
@@ -73,8 +74,11 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
           <Field label="TikTok" hint="Username atau link lengkap."><div className="ad-pre"><span><Icon n="tt" size={16} /></span><input placeholder="sewamobilmedan" value={s.tiktok || ''} onChange={(e) => set('tiktok', e.target.value)} /></div></Field>
         </div>}
         {tab === 'google' && <>
-          <div className="ad-sec"><h4>Google Analytics 4 (GA4)</h4>
-            <p>Memantau pengunjung, asal trafik, dan berapa kali tombol WhatsApp/telepon diklik. Buat properti di analytics.google.com, lalu salin Measurement ID (diawali G-).</p>
+          <div className="ad-sec"><h4>Google Tag Manager (GTM)</h4>
+            <p>Memuat GTM di semua halaman website. Jika diisi, <b>GA4 diatur di dalam GTM</b> (bukan di kolom GA4 di bawah) supaya data tidak terhitung dua kali. Klik WhatsApp, telepon, email, dan share dikirim ke GTM sebagai event.</p>
+            <Field label="ID container GTM" hint="Contoh: GTM-MKMQPQNH. Kosongkan jika tidak memakai GTM."><input placeholder="GTM-XXXXXXX" value={s.gtmId || ''} onChange={(e) => set('gtmId', e.target.value.toUpperCase())} /></Field></div>
+          <div className="ad-sec"><h4>Google Analytics 4 (GA4) langsung</h4>
+            <p>Dipakai hanya jika ID GTM di atas kosong. Memantau pengunjung, asal trafik, dan berapa kali tombol WhatsApp/telepon diklik. Buat properti di analytics.google.com, lalu salin Measurement ID (diawali G-).</p>
             <Field label="Measurement ID GA4" hint="Contoh: G-AB12CD34EF. Kosongkan jika belum dipakai."><input placeholder="G-XXXXXXXXXX" value={s.ga4Id || ''} onChange={(e) => set('ga4Id', e.target.value.toUpperCase())} /></Field>
             <p>Event otomatis terkirim: click_whatsapp, click_telepon, click_email, generate_lead, dan share. Tandai generate_lead sebagai Key event di GA4 agar terhitung sebagai konversi.</p></div>
           <div className="ad-sec"><h4>Google Search Console</h4>

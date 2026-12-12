@@ -103,3 +103,13 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 - **WAJIB: perbarui aturan Firestore.** Salin isi `firestore.rules` ke Firebase Console > Firestore > Rules (ganti `GANTI_UID_ADMIN` dengan UID admin Anda) lalu Publish. Tanpa ini, koleksi `proofs` tidak bisa dibaca website maupun ditulis admin.
 - Jangan menambahkan bintang/rating ke data terstruktur Google dari testimoni milik sendiri: Google tidak menampilkannya untuk bisnis sendiri dan bisa dianggap menyesatkan.
 
+## 12. Google Tag Manager (GTM) + GA4
+- ID container GTM sudah terisi `GTM-MKMQPQNH` (bisa diganti/dikosongkan di Admin > Pengaturan Web > Google & Analytics). Website memuat GTM otomatis di semua halaman (kode manual dari GTM **tidak perlu** ditempel lagi, nanti terhitung dua kali).
+- Jika GTM terisi, GA4 diatur **di dalam GTM**; kolom Measurement ID GA4 diabaikan agar tidak ada data ganda.
+- Di tagmanager.google.com (container GTM-MKMQPQNH):
+  1. Tags > New > **Google tag**, Tag ID = Measurement ID GA4 (G-…), Trigger **Initialization - All Pages**.
+  2. Tags > New > **Google Analytics: GA4 Event**, Measurement ID sama, Event name `{{Event}}` (aktifkan built-in variable *Event* di Variables > Configure), Trigger **Custom Event**, event name `click_whatsapp|click_telepon|click_email|generate_lead|share`, centang **Use regex matching**.
+  3. Klik **Preview** untuk menguji, lalu **Submit > Publish** (tanpa Publish, tidak ada data yang masuk).
+  4. Di GA4: Admin > Events, tandai `generate_lead` sebagai Key event. Cek lewat Reports > Realtime.
+- Event yang dikirim website ke dataLayer: `click_whatsapp`, `click_telepon`, `click_email`, `generate_lead`, `share` (parameter: `link_text`, `method`, `page_path`).
+

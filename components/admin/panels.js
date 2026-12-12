@@ -43,7 +43,7 @@ export function Overview({ d, go, user }) {
     ['Unggah gambar preview link', !!s.ogImage, 'settings', { tab: 'brand' }],
     ['Isi judul & deskripsi beranda untuk Google', !!(s.homeTitle && s.homeDesc), 'settings', { tab: 'brand' }],
     ['Tambah testimoni atau foto serah terima pelanggan', (d.proofs || []).length > 0, 'proofs', { action: 'new' }],
-    ['Pasang Google Analytics (Measurement ID GA4)', !!s.ga4Id, 'settings', { tab: 'google' }],
+    ['Pasang Google Analytics (GTM atau Measurement ID GA4)', !!(s.ga4Id || s.gtmId), 'settings', { tab: 'google' }],
     ['Isi kode Search Console (atau verifikasi lewat DNS)', !!s.gscCode, 'settings', { tab: 'google' }],
     ['Isi Instagram atau TikTok', !!(s.instagram || s.tiktok), 'settings', { tab: 'sosial' }],
     ['Semua mobil punya harga', d.cars.length > 0 && noPrice === 0, 'cars'],

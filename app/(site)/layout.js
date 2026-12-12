@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getSettings } from '@/lib/data';
-import { SITE, tel, waLink, socialUrl, cldUrl, OG_T, mapLink, gaId, hoursText, hoursSpec } from '@/lib/utils';
+import { SITE, tel, waLink, socialUrl, cldUrl, OG_T, mapLink, gaId, gtmId, hoursText, hoursSpec } from '@/lib/utils';
 import Analytics from '@/components/Analytics';
 import { JsonLd } from '@/components/ui';
 import Header from '@/components/Header';
@@ -27,7 +27,7 @@ export default async function SiteLayout({ children }) {
         <JsonLd data={ld} />
         <Header wa={wa} phone={s.phone1} brand={s.siteName} logo={s.logo ? cldUrl(s.logo, 'c_pad,w_96,h_96,b_transparent,f_png') : ''} />
         <ScrollFX />
-        <Analytics id={gaId(s)} />
+        <Analytics id={gaId(s)} gtm={gtmId(s)} />
         <main>{children}</main>
         <footer className="foot">
           <div className="w ft">

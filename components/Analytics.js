@@ -2,14 +2,20 @@
 import Script from 'next/script';
 import { useEffect } from 'react';
 
-// Google Analytics 4 + pelacakan konversi bisnis rental:
-//  - click_whatsapp / click_telepon / click_email (dan generate_lead untuk WhatsApp & telepon)
-//  - share (tombol bagikan artikel)
-// Hanya aktif di situs produksi dan jika Measurement ID (G-XXXXXXXX) sudah diisi.
-export default function Analytics({ id }) {
+// Pelacakan:
+//  - Mode GTM  (gtm = 'GTM-XXXX'): memuat Google Tag Manager. GA4 diatur di dalam GTM. Event dikirim ke dataLayer.
+//  - Mode GA4  (id  = 'G-XXXX')  : memuat gtag.js langsung (dipakai bila GTM kosong).
+// Event bisnis rental: click_whatsapp, click_telepon, click_email, generate_lead, share.
+// Hanya aktif di situs produksi (bukan saat development).
+export default function Analytics({ id, gtm }) {
+  const active = !!(gtm || id);
   useEffect(() => {
-    if (!id) return undefined;
-    const send = (name, p) => { if (typeof window.gtag === 'function') window.gtag('event', name, { page_path: window.location.pathname, ...p }); };
+    if (!active) return undefined;
+    const send = (name, p) => {
+      const data = { page_path: window.location.pathname, ...p };
+      if (gtm) { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: name, ...data }); }
+      else if (typeof window.gtag === 'function') window.gtag('event', name, data);
+    };
     const onClick = (e) => {
       const el = e.target && e.target.closest ? e.target.closest('a,button') : null;
       if (!el) return;
@@ -24,9 +30,17 @@ export default function Analytics({ id }) {
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [id]);
+  }, [active, gtm]);
 
-  if (!id || process.env.NODE_ENV !== 'production') return null;
+  if (!active || process.env.NODE_ENV !== 'production') return null;
+  if (gtm) {
+    return (
+      <>
+        <Script id="gtm-init" strategy="afterInteractive">{`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');`}</Script>
+        <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${gtm}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} title="Google Tag Manager" /></noscript>
+      </>
+    );
+  }
   return (
     <>
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="afterInteractive" />
