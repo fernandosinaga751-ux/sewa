@@ -8,6 +8,7 @@ import { waLink, tel, tgl, carImgs } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 import RotatingWord from '@/components/RotatingWord';
 import { FAQ, faqLd } from '@/lib/faq';
+import Faq from '@/components/Faq';
 import { Testimonials, Handovers } from '@/components/Proof';
 
 export const revalidate = 60;
@@ -134,7 +135,7 @@ export default async function Home() {
 
       <section className="w sec faq">
         <h2>Pertanyaan yang sering diajukan seputar sewa mobil di Medan</h2>
-        {FAQ.map(([q, a], i) => <details key={q} className="fq" open={i === 0}><summary><h3>{q}</h3><Icon n="chev" size={20} /></summary><p>{a}</p></details>)}
+        <Faq items={FAQ} />
       </section>
 
       {posts.length > 0 && <section className="w sec">

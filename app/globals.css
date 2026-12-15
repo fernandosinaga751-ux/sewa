@@ -379,3 +379,18 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
 .ho-im{position:relative;aspect-ratio:4/3;background:var(--bd)}
 .ho figcaption{padding:12px 14px;display:grid;gap:2px;font-size:14px}.ho figcaption b{font-weight:700}.ho figcaption span{color:var(--mu)}.ho figcaption small{color:var(--mu);font-size:12.5px}
 .proof-cta{margin-top:44px;padding:24px;border-radius:16px;background:var(--sf);border:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}.proof-cta p{margin:0;font-weight:600}
+
+/* FAQ akordeon (satu terbuka, yang lain menutup) */
+.fqa{border-bottom:1px solid var(--bd)}
+.fqa h3{margin:0;font:inherit}
+.fqa button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.fqa button:hover span{color:var(--g2)}
+.fqa button:focus-visible{outline:2px solid var(--y);outline-offset:2px;border-radius:6px}
+.fqa button svg{flex:none;transition:transform .35s var(--ease)}
+.fqa.open button svg{transform:rotate(180deg)}
+.fqa-a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s var(--ease)}
+.fqa.open .fqa-a{grid-template-rows:1fr}
+.fqa-a>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .38s}
+.fqa.open .fqa-a>div{visibility:visible;transition-delay:0s}
+.fqa-a p{margin:0 0 18px;color:var(--mu);max-width:64ch;line-height:1.75}
+@media(prefers-reduced-motion:reduce){.fqa-a,.fqa button svg{transition:none}}
