@@ -4,12 +4,27 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
 import { cldUrl, metaCode } from '@/lib/utils';
+import { DEFAULT_REVIEW_SUMMARY } from '@/lib/seed-reviews';
 import { Icon } from '@/components/icons';
 import { Field, Head, PhotoPicker, useSaver } from './kit';
 
-const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['google', 'Google & Analytics'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
+const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['ulasan', 'Ulasan Marketplace'], ['google', 'Google & Analytics'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
+
+const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+// "Nama | 9,1" per baris -> [['Nama', 9.1]]
+const lines = (t) => String(t || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p[0] && p[1]).map(([n, v]) => [n, num(v)]);
+const normSum = (r) => {
+  r = { ...DEFAULT_REVIEW_SUMMARY, ...(r || {}) };
+  return {
+    source: String(r.source || '').trim(), vendor: String(r.vendor || '').trim(), score: Math.max(0, Math.min(10, num(r.score))), label: String(r.label || '').trim(),
+    count: Math.max(0, Math.round(num(r.count))), asOf: r.asOf || '', url: String(r.url || '').trim(),
+    sub: r.subText !== undefined ? lines(r.subText) : r.sub || [],
+    topics: r.topicsText !== undefined ? lines(r.topicsText).map(([n, v]) => [n, Math.round(v)]) : r.topics || [],
+  };
+};
 
 const pick = (s) => JSON.stringify({
+  reviewSummary: normSum(s.reviewSummary),
   name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
   siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gtmId: (s.gtmId || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
   legalName: (s.legalName || '').trim(), legalNote: (s.legalNote || '').trim(), open24: s.open24 !== false, hoursFrom: s.hoursFrom || '08:00', hoursTo: s.hoursTo || '20:00',
@@ -73,6 +88,31 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
           <Field label="Instagram" hint="Username atau link lengkap."><div className="ad-pre"><span><Icon n="ig" size={16} /></span><input placeholder="sewamobilmedan" value={s.instagram || ''} onChange={(e) => set('instagram', e.target.value)} /></div></Field>
           <Field label="TikTok" hint="Username atau link lengkap."><div className="ad-pre"><span><Icon n="tt" size={16} /></span><input placeholder="sewamobilmedan" value={s.tiktok || ''} onChange={(e) => set('tiktok', e.target.value)} /></div></Field>
         </div>}
+        {tab === 'ulasan' && (() => {
+          const r = { ...DEFAULT_REVIEW_SUMMARY, ...(s.reviewSummary || {}) };
+          const setR = (p) => set('reviewSummary', { ...r, ...p });
+          const toLines = (a) => (a || []).map(([n, v]) => `${n} | ${String(v).replace('.', ',')}`).join('\n');
+          return <>
+            <div className="ad-sec"><h4>Ringkasan skor dari marketplace</h4>
+              <p>Tampil di halaman Testimoni dan beranda dengan tulisan sumbernya. <b>Salin angka persis</b> dari halaman penyedia Anda (misalnya Traveloka) dan perbarui berkala. Jangan diisi dengan angka yang bukan dari sumber itu.</p>
+              <div className="ad-r2">
+                <Field label="Sumber"><input value={r.source || ''} onChange={(e) => setR({ source: e.target.value })} placeholder="Traveloka" /></Field>
+                <Field label="Nama usaha di sumber"><input value={r.vendor || ''} onChange={(e) => setR({ vendor: e.target.value })} placeholder="HITA Rent Car Medan" /></Field>
+              </div>
+              <div className="ad-r2">
+                <Field label="Skor (0-10)"><input inputMode="decimal" value={String(r.score ?? '').replace('.', ',')} onChange={(e) => setR({ score: e.target.value })} placeholder="9,7" /></Field>
+                <Field label="Predikat"><input value={r.label || ''} onChange={(e) => setR({ label: e.target.value })} placeholder="Istimewa" /></Field>
+              </div>
+              <div className="ad-r2">
+                <Field label="Jumlah review"><input inputMode="numeric" value={r.count ?? ''} onChange={(e) => setR({ count: e.target.value })} placeholder="165" /></Field>
+                <Field label="Data per tanggal"><input type="date" value={r.asOf || ''} onChange={(e) => setR({ asOf: e.target.value })} /></Field>
+              </div>
+              <Field label="Link halaman ulasan (opsional)" hint="Jika diisi, muncul tombol 'Lihat di Traveloka'."><input value={r.url || ''} onChange={(e) => setR({ url: e.target.value })} placeholder="https://www.traveloka.com/..." /></Field>
+              <Field label="Rincian skor" hint="Satu baris satu aspek, format: Nama | skor"><textarea rows="4" value={r.subText ?? toLines(r.sub)} onChange={(e) => setR({ subText: e.target.value })} /></Field>
+              <Field label="Yang banyak dibahas" hint="Satu baris satu topik, format: Nama | jumlah"><textarea rows="8" value={r.topicsText ?? toLines(r.topics)} onChange={(e) => setR({ topicsText: e.target.value })} /></Field>
+            </div>
+          </>;
+        })()}
         {tab === 'google' && <>
           <div className="ad-sec"><h4>Google Tag Manager (GTM)</h4>
             <p>Memuat GTM di semua halaman website. Jika diisi, <b>GA4 diatur di dalam GTM</b> (bukan di kolom GA4 di bawah) supaya data tidak terhitung dua kali. Klik WhatsApp, telepon, email, dan share dikirim ke GTM sebagai event.</p>

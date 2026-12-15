@@ -65,6 +65,7 @@ export default function Header({ wa, phone, brand = 'Sewa Mobil Di Medan', logo 
             </div>
           </div>
           <Link href="/panduan-wisata" className={on('/panduan-wisata') ? 'on' : ''} aria-current={on('/panduan-wisata') ? 'page' : undefined}>Panduan Wisata</Link>
+          <Link href="/testimoni" className={on('/testimoni') ? 'on' : ''} aria-current={on('/testimoni') ? 'page' : undefined}>Testimoni</Link>
           <Link href="/kontak" className={on('/kontak') ? 'on' : ''} aria-current={on('/kontak') ? 'page' : undefined}>Kontak</Link>
         </nav>
         <a className="btn s wa dcta" href={wa} target="_blank" rel="noopener"><Icon n="wa" size={16} />Chat WhatsApp</a>
@@ -87,9 +88,10 @@ export default function Header({ wa, phone, brand = 'Sewa Mobil Di Medan', logo 
             </div>
           </div>
           <Link href="/panduan-wisata" className={on('/panduan-wisata') ? 'on' : ''} style={{ '--i': 3 }} tabIndex={tab}>Panduan Wisata</Link>
-          <Link href="/kontak" className={on('/kontak') ? 'on' : ''} style={{ '--i': 4 }} tabIndex={tab}>Kontak</Link>
+          <Link href="/testimoni" className={on('/testimoni') ? 'on' : ''} style={{ '--i': 4 }} tabIndex={tab}>Testimoni</Link>
+          <Link href="/kontak" className={on('/kontak') ? 'on' : ''} style={{ '--i': 5 }} tabIndex={tab}>Kontak</Link>
         </nav>
-        <div className="panel-f" style={{ '--i': 5 }}>
+        <div className="panel-f" style={{ '--i': 6 }}>
           <a className="btn wa" href={wa} target="_blank" rel="noopener" tabIndex={tab}><Icon n="wa" size={18} />Chat WhatsApp</a>
           <a className="panel-tel" href={'tel:' + phone} tabIndex={tab}><Icon n="phone" size={16} />{phone}</a>
         </div>

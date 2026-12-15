@@ -35,12 +35,7 @@ git push -u origin main
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
 Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/panduan-wisata. Di HP, menu ada di bar bawah.
 Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
-- **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, Termasuk, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
-  - **Tab Termasuk**: isi *Sudah termasuk* dan *Belum termasuk* (satu baris = satu poin). Di halaman paket tampil dua kolom bertanda centang dan silang. Tombol "Isi contoh" membantu memulai.
-  - **Copy-paste dari website lain**: Deskripsi, Aktivitas, Itinerary, Catatan harga, Termasuk, dan jawaban FAQ memakai editor yang mempertahankan tampilan asli (judul, tebal, daftar, tabel, tautan, gambar). Gambar dari website lain otomatis disalin ke Cloudinary milik Anda agar tidak hilang. Ctrl+Shift+V menempel sebagai teks biasa.
-  - **Rapi untuk SEO**: di website, judul hasil paste otomatis disesuaikan agar urutan H1 > H2 > H3 benar (satu H1 per halaman), gambar tanpa alt diberi alt otomatis, dan tautan ke website lain diberi `nofollow`. Skor SEO di tab SEO kini juga menilai panjang deskripsi, kelengkapan Termasuk, dan FAQ.
-  - **Bagikan**: tombol WhatsApp, Facebook, X, Telegram, Gmail, Email, Salin link, dan menu Bagikan bawaan HP (untuk Instagram, TikTok, dsb.) tampil di atas dan di bawah halaman paket. Klik tombol tercatat sebagai event `share` (content_type `tour`) di GA4/GTM.
-  - Data paket lama (teks biasa) tetap tampil seperti semula dan otomatis dikonversi saat dibuka di editor, tidak perlu migrasi.
+- **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
 - **Pengaturan Web > Mata Uang**: atur mata uang (kode, simbol, nama). Yang pertama jadi default; pengunjung bisa berganti mata uang di halaman paket.
 - **Pengaturan Web** juga berisi kontak, media sosial, Brand & SEO, dan Jenis Mobil.
 Teks halaman Our Service ada di `lib/services.js`.
@@ -122,4 +117,12 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 - **Meta tag**: pakai `pageMeta()` dari `lib/meta.js` (contoh pemakaian ada di komentar file itu). Otomatis: title, description, canonical, Open Graph (og:url, og:site_name, og:image), dan Twitter Card.
 - **Schema JSON-LD**: pakai komponen `<JsonLd data={{...}} />` dari `components/ui.js`. Contoh ada di `app/(site)/layout.js` (bisnis), `lib/faq.js` (FAQ), dan halaman detail armada/paket tour/panduan wisata.
 - Setelah menambah halaman, daftarkan di `app/sitemap.js`, lalu uji di search.google.com/test/rich-results.
+
+## 14. Menu Testimoni bergaya Traveloka
+- Menu **Testimoni** ada di header dan footer; halamannya `/testimoni`. Isi: kartu skor besar (9,7 Istimewa), rincian skor, topik yang banyak dibahas, filter urutan/skor, dan 20 ulasan bergaya marketplace (avatar inisial, jenis perjalanan, mobil, skor /10, tanggal, "orang merasa terbantu").
+- 20 ulasan awal disalin dari rekaman layar halaman Traveloka "HITA Rent Car Medan" (15 Des 2026) dan tampil otomatis dari `lib/seed-reviews.js`, tanpa perlu setup database. Tanggal diperkirakan dari "N minggu lalu". Foto profil pelanggan tidak disalin.
+- **Mengedit/menyembunyikan ulasan**: Admin > Testimoni & Serah Terima > klik **Impor ulasan Traveloka** (perlu aturan Firestore terbaru, lihat bagian 11), lalu Sembunyikan/Edit/Hapus per ulasan.
+- **Ringkasan skor (9,7 / 165 review / rincian / topik)**: Admin > Pengaturan Web > **Ulasan Marketplace**. Salin angka persis dari halaman penyedia Anda dan perbarui berkala.
+- Beranda menampilkan 3 "Ulasan pilihan" (skor 9 ke atas); halaman `/testimoni` menampilkan semua.
+- Jangan menambahkan schema `aggregateRating`/`Review` dari ulasan ini: Google tidak menampilkannya untuk ulasan bisnis sendiri dan itu bisa dianggap menyesatkan.
 

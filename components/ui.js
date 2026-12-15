@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { priceList, minPrice, rp, waLink, carImgs, tourFrom } from '@/lib/utils';
-import { bodyHtml, excerpt } from '@/lib/richtext';
+import { bodyHtml } from '@/lib/richtext';
 import { Icon } from './icons';
 import Slider from './Slider';
 import PhotoGrid from './PhotoGrid';
@@ -58,12 +58,9 @@ export function PriceTable({ c, s }) {
   );
 }
 
-// Isi artikel / bagian halaman: HTML hasil editor (sudah dibersihkan), atau teks lama dengan "## subjudul"
-//  shift     : geser level judul hasil paste (1 = H2 jadi H3) agar urutan heading halaman tetap benar
-//  alt       : alt cadangan untuk gambar hasil paste yang tidak punya alt
-//  className : kelas tambahan pembungkus
-export function Body({ text, fmt, shift, alt, className = '' }) {
-  return <div className={`prose${className ? ' ' + className : ''}`} dangerouslySetInnerHTML={{ __html: bodyHtml(text, fmt, { shift, alt }) }} />;
+// Isi artikel: HTML hasil editor (sudah dibersihkan), atau teks lama dengan "## subjudul"
+export function Body({ text, fmt }) {
+  return <div className="prose" dangerouslySetInnerHTML={{ __html: bodyHtml(text, fmt) }} />;
 }
 
 // Ilustrasi hero: mobil melaju (roda berputar, marka jalan bergerak)
@@ -101,7 +98,6 @@ export function UnitCard({ u, s, svc }) {
   const isTour = svc.slug === 'tour-sumatera';
   const isAir = svc.slug === 'airport-transfer';
   const label = u.name || svc.title;
-  const dsc = isTour ? excerpt(u.desc, undefined, 220) : u.desc;
   const msg = isAir
     ? `Halo, saya ingin pesan airport transfer${u.desc ? ` (unit: ${u.desc.slice(0, 60)})` : ''}`
     : isTour ? `Halo, saya tertarik dengan paket tour ${u.name}` : `Halo, saya ingin sewa mobil pengantin ${u.name}`;
@@ -122,7 +118,7 @@ export function UnitCard({ u, s, svc }) {
       <div className="car-b">
         {u.name && <h3>{u.name}</h3>}
         {isTour && u.duration && <p className="dur"><Icon n="clock" size={16} />{u.duration}</p>}
-        {dsc && <p className="ud">{dsc}</p>}
+        {u.desc && <p className="ud">{u.desc}</p>}
         <div className="car-f">
           {!isAir && <p className="pr">{u.price ? <><small>Harga</small><b>{rp(u.price)}</b></> : <b>Hubungi kami</b>}</p>}
           <a className="btn wa" href={waLink(s, msg)} target="_blank" rel="noopener"><Icon n="wa" size={18} />{isAir ? 'Hubungi WA' : isTour ? 'Tanya paket ini' : 'Pesan via WhatsApp'}</a>
@@ -146,14 +142,13 @@ export function Rich({ text }) {
 export function TourCard({ u, s }) {
   const from = tourFrom(u, s.currencies);
   const href = `/paket-tour/${u.id}`;
-  const summary = excerpt(u.desc, undefined, 200);
   return (
     <article className="car tour">
       <Link href={href} className="car-im" tabIndex={-1} aria-hidden="true"><Photo src={carImgs(u)[0]} alt="" />{u.duration && <span className="tag">{u.duration}</span>}</Link>
       <div className="car-b">
         <h3><Link href={href}>{u.name}</Link></h3>
         {u.highlight && <p className="dur"><Icon n="compass" size={16} />{u.highlight}</p>}
-        {summary && <p className="ud ud-c">{summary}</p>}
+        {u.desc && <p className="ud ud-c">{u.desc}</p>}
         <div className="car-f">
           <p className="pr">{from ? <><small>Mulai</small><b>{from}</b></> : <b>Hubungi kami</b>}</p>
           <div className="car-a">

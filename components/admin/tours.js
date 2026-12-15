@@ -6,19 +6,10 @@ import { toCloud } from '@/lib/cloud';
 import { slugify, uniqueSlug, carImgs, tourFrom, SITE } from '@/lib/utils';
 import { tourSeoAuto, tourSeoReport, parseTags } from '@/lib/seo';
 import { Icon } from '@/components/icons';
-import RichEditor from '@/components/RichEditor';
-import { cleanHtml, editorHtml, toText, wordCount } from '@/lib/richtext';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
-const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['inc', 'Termasuk'], ['faq', 'FAQ'], ['seo', 'SEO']];
-
-// Contoh isian cepat untuk tab Termasuk (hanya mengisi kolom yang masih kosong)
-const SAMPLE_IN = '<ul><li>Mobil sesuai pilihan + BBM</li><li>Supir berpengalaman</li><li>Parkir dan tol</li><li>Air mineral selama perjalanan</li></ul>';
-const SAMPLE_EX = '<ul><li>Tiket masuk objek wisata</li><li>Makan dan minum</li><li>Penginapan (jika paket lebih dari 1 hari)</li><li>Pengeluaran pribadi dan tips</li></ul>';
-
-// Isian teks disimpan sebagai HTML bersih; kolom yang hanya berisi baris kosong disimpan kosong
-const H = (v) => { const h = cleanHtml(v || ''); return toText(h) || /<img/.test(h) ? h : ''; };
-const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', included: '', excluded: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [], seoTitle: '', seoDesc: '', seoKeyword: '', tagsText: '', slug: '' });
+const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['faq', 'FAQ'], ['seo', 'SEO']];
+const blank = () => ({ name: '', duration: '', highlight: '', desc: '', about: '', itinerary: [{ title: '', desc: '' }], priceRows: [{ car: '', p: {} }], priceNote: '', faq: [], imgs: [], seoTitle: '', seoDesc: '', seoKeyword: '', tagsText: '', slug: '' });
 
 export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const [f, setF] = useState(null);
@@ -29,7 +20,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const tours = d.units.filter((u) => u.service === 'tour-sumatera');
   const open = (u) => {
     setTab('info'); setFiles([]);
-    setF(u ? { ...blank(), ...u, desc: editorHtml(u.desc), about: editorHtml(u.about), included: editorHtml(u.included), excluded: editorHtml(u.excluded), priceNote: editorHtml(u.priceNote), imgs: carImgs(u, 12), itinerary: (u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }]).map((x) => ({ ...x, desc: editorHtml(x.desc) })), priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: (u.faq || []).map((x) => ({ ...x, a: editorHtml(x.a) })), tagsText: (u.tags || []).join(', ') } : blank());
+    setF(u ? { ...blank(), ...u, imgs: carImgs(u, 12), itinerary: u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }], priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: u.faq || [], tagsText: (u.tags || []).join(', ') } : blank());
   };
   useEffect(() => {
     if (!intent) return;
@@ -53,10 +44,9 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
       });
       const id = f.id || uniqueSlug(slugify(f.slug || f.name) || 'tour', d.units.map((x) => x.id));
       await setDoc(doc(db, 'units', id), {
-        service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: H(f.desc), about: H(f.about),
-        included: H(f.included), excluded: H(f.excluded),
-        itinerary: f.itinerary.map((x) => ({ title: (x.title || '').trim(), desc: H(x.desc) })).filter((x) => x.title || x.desc), priceRows, priceNote: H(f.priceNote),
-        faq: f.faq.map((x) => ({ q: (x.q || '').trim(), a: H(x.a) })).filter((x) => x.q && x.a), imgs,
+        service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: f.desc || '', about: f.about || '',
+        itinerary: f.itinerary.filter((x) => x.title?.trim() || x.desc?.trim()), priceRows, priceNote: f.priceNote || '',
+        faq: f.faq.filter((x) => x.q?.trim() && x.a?.trim()), imgs,
         seoTitle: (f.seoTitle || '').trim(), seoDesc: (f.seoDesc || '').trim(), seoKeyword: (f.seoKeyword || '').trim().toLowerCase(), tags: parseTags(f.tagsText), img: imgs[0] || '', created: f.created || new Date().toISOString(),
       });
     }, 'Paket tour tersimpan');
@@ -67,14 +57,14 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
 
   return (
     <>
-      <Head title="Paket Tour" desc="Setiap paket punya halaman detail sendiri: deskripsi, aktivitas, itinerary, harga, apa yang termasuk, dan FAQ.">
+      <Head title="Paket Tour" desc="Setiap paket punya halaman detail sendiri: deskripsi, aktivitas, itinerary, harga, dan FAQ.">
         <button className="ad-btn" onClick={() => open(null)}><Icon n="plus" size={17} />Tambah paket tour</button>
       </Head>
       {tours.length ? (
         <div className="ad-grid">{tours.map((u) => (
           <article className="ad-item" key={u.id}>
             <div className="ad-im">{carImgs(u)[0] ? <img src={carImgs(u)[0]} alt="" /> : <Icon n="compass" size={34} />}{u.duration && <span className="ad-tag">{u.duration}</span>}</div>
-            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p><div className="ad-sts"><Badge ok={carImgs(u).length > 0}>Foto</Badge><Badge ok={!!(u.seoTitle && u.seoDesc)}>SEO</Badge><Badge ok={!!u.itinerary?.length}>Itinerary</Badge><Badge ok={!!(u.priceRows?.length || u.price)}>Harga</Badge><Badge ok={!!(toText(u.included) && toText(u.excluded))}>Termasuk</Badge></div></div>
+            <div className="ad-ib"><h3>{u.name}</h3><p>{u.highlight || 'Tanpa highlight'}</p><p className="ad-price">{tourFrom(u, cur) ? `Mulai ${tourFrom(u, cur)}` : 'Harga belum diisi'}</p><div className="ad-sts"><Badge ok={carImgs(u).length > 0}>Foto</Badge><Badge ok={!!(u.seoTitle && u.seoDesc)}>SEO</Badge><Badge ok={!!u.itinerary?.length}>Itinerary</Badge><Badge ok={!!(u.priceRows?.length || u.price)}>Harga</Badge></div></div>
             <div className="ad-ia"><a className="ad-btn sm ghost" href={`/paket-tour/${u.id}`} target="_blank" rel="noopener"><Icon n="ext" size={15} /></a><button className="ad-btn sm ghost" onClick={() => open(u)}><Icon n="edit" size={15} />Edit</button><button className="ad-btn sm danger" onClick={() => del(u)} aria-label={`Hapus ${u.name}`}><Icon n="trash" size={15} /></button></div>
           </article>))}</div>
       ) : <Empty icon="compass" title="Belum ada paket tour" text="Buat paket pertama, misalnya Danau Toba atau Bukit Lawang."><button className="ad-btn" onClick={() => open(null)}>Tambah paket tour</button></Empty>}
@@ -93,18 +83,14 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
               <div className="ad-sec"><h4>Foto galeri</h4><p>Foto pertama menjadi foto besar, foto kedua tampil di samping, sisanya di tombol Galeri foto.</p>
                 <PhotoPicker imgs={f.imgs} setImgs={(v) => set('imgs', v)} files={files} setFiles={setFiles} max={12} onError={(m) => notify(m, 'err')} /></div>
             </>}
-            {tab === 'desc' && <Field label="Deskripsi" count={`${wordCount(f.desc, 'html')} kata`} hint="Ringkasan paket, idealnya 100-200 kata. Tempel langsung dari Word, Google Docs, atau website lain: judul, tebal, daftar, tabel, dan gambar ikut terbawa.">
-              <RichEditor value={f.desc} onChange={(h) => set('desc', h)} onError={(m) => notify(m, 'err')} imgAlt={`Paket tour ${f.name || ''}`.trim()} placeholder="Tulis atau tempel deskripsi paket di sini…" />
-            </Field>}
-            {tab === 'akt' && <Field label="Tentang aktivitas" count={`${wordCount(f.about, 'html')} kata`} hint="Jelaskan kegiatan dan tempat yang dikunjungi. Gunakan tombol daftar poin untuk menyusun kegiatan.">
-              <RichEditor value={f.about} onChange={(h) => set('about', h)} onError={(m) => notify(m, 'err')} imgAlt={`Aktivitas paket tour ${f.name || ''}`.trim()} placeholder="Contoh: trekking melihat orangutan liar, tubing di Sungai Bahorok…" />
-            </Field>}
+            {tab === 'desc' && <Field label="Deskripsi" hint="Ringkasan paket. Pisahkan paragraf dengan baris kosong."><textarea rows="10" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></Field>}
+            {tab === 'akt' && <Field label="Tentang aktivitas" hint="Pisahkan paragraf dengan baris kosong. Awali baris dengan tanda - (strip + spasi) untuk membuat daftar poin."><textarea rows="12" value={f.about} onChange={(e) => set('about', e.target.value)} placeholder={'Contoh:\n- Trekking melihat orangutan liar\n- Tubing di Sungai Bahorok'} /></Field>}
             {tab === 'itin' && <>
               {f.itinerary.map((x, i) => (
                 <div className="ad-rep" key={i}>
                   <div className="ad-rep-h"><b>Hari {i + 1}</b><div><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, -1)} aria-label="Naik"><Icon n="up" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, 1)} aria-label="Turun"><Icon n="chev" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => rm('itinerary', i)} aria-label="Hapus"><Icon n="trash" size={16} /></button></div></div>
                   <Field label="Judul hari"><input value={x.title} onChange={(e) => upd('itinerary', i, { title: e.target.value })} placeholder="Medan - Bukit Lawang" /></Field>
-                  <Field label="Kegiatan"><RichEditor compact value={x.desc} onChange={(h) => upd('itinerary', i, { desc: h })} onError={(m) => notify(m, 'err')} imgAlt={x.title || `Hari ${i + 1} ${f.name || ''}`.trim()} placeholder="Jadwal dan kegiatan hari ini…" /></Field>
+                  <Field label="Kegiatan"><textarea rows="3" value={x.desc} onChange={(e) => upd('itinerary', i, { desc: e.target.value })} /></Field>
                 </div>))}
               <button type="button" className="ad-btn ghost" onClick={() => set('itinerary', [...f.itinerary, { title: '', desc: '' }])}><Icon n="plus" size={16} />Tambah hari</button>
             </>}
@@ -119,9 +105,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
                     <Field key={c.code} label={`Harga ${c.code}`}><div className="ad-pre"><span>{c.symbol}</span><input type="number" value={r.p?.[c.code] ?? ''} onChange={(e) => upd('priceRows', i, { p: { ...r.p, [c.code]: e.target.value } })} /></div></Field>))}</div>
                 </div>))}
               <button type="button" className="ad-btn ghost" onClick={() => set('priceRows', [...f.priceRows, { car: '', p: {} }])}><Icon n="plus" size={16} />Tambah jenis mobil</button>
-              <Field label="Catatan harga (opsional)" hint="Catatan tambahan di bawah tabel harga, misalnya syarat pemesanan atau harga musim ramai. Daftar yang sudah dan belum termasuk diisi di tab Termasuk.">
-                <RichEditor compact value={f.priceNote} onChange={(h) => set('priceNote', h)} onError={(m) => notify(m, 'err')} imgAlt={`Harga paket tour ${f.name || ''}`.trim()} />
-              </Field>
+              <Field label="Catatan harga" hint="Misalnya apa yang termasuk dan tidak termasuk. Awali baris dengan - untuk poin."><textarea rows="5" value={f.priceNote} onChange={(e) => set('priceNote', e.target.value)} /></Field>
             </>}
             {tab === 'seo' && (() => {
               const auto = tourSeoAuto(f);
@@ -146,22 +130,12 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
                   <ul className="ad-seo">{r.items.map((i) => <li key={i.label} className={i.good ? 'ok' : 'no'}><Icon n={i.good ? 'check' : 'info'} size={16} /><span><b>{i.label}</b>{!i.good && <em>{i.tip}</em>}</span></li>)}</ul></div>
               </>;
             })()}
-            {tab === 'inc' && <>
-              <p className="ad-note">Tulis apa saja yang <b>sudah termasuk</b> dan <b>belum termasuk</b> dalam harga paket. Satu baris = satu poin. Tempel daftar dari WhatsApp, Word, atau website lain, tanda poinnya dirapikan otomatis. Di halaman paket keduanya tampil berdampingan dengan tanda centang dan silang.</p>
-              {!toText(f.included) && !toText(f.excluded) && <div><button type="button" className="ad-btn ghost sm" onClick={() => setF({ ...f, included: SAMPLE_IN, excluded: SAMPLE_EX })}><Icon n="spark" size={16} />Isi contoh, lalu ubah sesuai paket</button></div>}
-              <Field label="Sudah termasuk" count={`${(f.included.match(/<li\b/g) || []).length} poin`}>
-                <RichEditor compact listMode value={f.included} onChange={(h) => set('included', h)} onError={(m) => notify(m, 'err')} imgAlt={`Termasuk dalam paket ${f.name || ''}`.trim()} placeholder="Contoh: Mobil + BBM, Supir, Parkir dan tol…" />
-              </Field>
-              <Field label="Belum termasuk" count={`${(f.excluded.match(/<li\b/g) || []).length} poin`}>
-                <RichEditor compact listMode value={f.excluded} onChange={(h) => set('excluded', h)} onError={(m) => notify(m, 'err')} imgAlt={`Belum termasuk dalam paket ${f.name || ''}`.trim()} placeholder="Contoh: Tiket masuk, Makan, Penginapan…" />
-              </Field>
-            </>}
             {tab === 'faq' && <>
               {f.faq.map((x, i) => (
                 <div className="ad-rep" key={i}>
                   <div className="ad-rep-h"><b>Pertanyaan {i + 1}</b><button type="button" className="ad-ic sm" onClick={() => rm('faq', i)} aria-label="Hapus"><Icon n="trash" size={16} /></button></div>
                   <Field label="Pertanyaan"><input value={x.q} onChange={(e) => upd('faq', i, { q: e.target.value })} /></Field>
-                  <Field label="Jawaban"><RichEditor compact value={x.a} onChange={(h) => upd('faq', i, { a: h })} onError={(m) => notify(m, 'err')} imgAlt={x.q || ''} /></Field>
+                  <Field label="Jawaban"><textarea rows="3" value={x.a} onChange={(e) => upd('faq', i, { a: e.target.value })} /></Field>
                 </div>))}
               <button type="button" className="ad-btn ghost" onClick={() => set('faq', [...f.faq, { q: '', a: '' }])}><Icon n="plus" size={16} />Tambah pertanyaan</button>
             </>}

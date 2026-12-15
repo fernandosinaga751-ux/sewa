@@ -1,22 +1,31 @@
 import { getSettings, getProofs } from '@/lib/data';
-import { pageMeta } from '@/lib/meta';
 import { PageHead } from '@/components/ui';
-import { Testimonials, Handovers } from '@/components/Proof';
+import { Handovers } from '@/components/Proof';
+import ReviewSummary from '@/components/ReviewSummary';
+import ReviewList from '@/components/ReviewList';
 import { Icon } from '@/components/icons';
+import { pageMeta } from '@/lib/meta';
 import { waLink } from '@/lib/utils';
 
 export const revalidate = 60;
+
 export async function generateMetadata() {
-  return pageMeta({ title: 'Testimoni Pelanggan & Foto Serah Terima Unit Rental Mobil Medan', description: 'Ulasan pelanggan dan foto serah terima unit rental mobil di Medan: lepas kunci, dengan sopir, dan tour Sumatera Utara. Lihat pengalaman nyata penyewa kami.', path: '/testimoni' });
+  return pageMeta({
+    title: 'Testimoni Rental Mobil Medan: Ulasan Asli Traveloka',
+    description: 'Ulasan asli pelanggan rental mobil Medan dari Traveloka: skor, pengalaman sopir dan kondisi mobil, plus foto serah terima unit. Baca sebelum memesan.',
+    path: '/testimoni',
+  });
 }
 
 export default async function Testimoni() {
   const [s, testi, hand] = await Promise.all([getSettings(), getProofs('testimoni'), getProofs('serah-terima')]);
+  const sum = s.reviewSummary;
   return (
     <>
-      <PageHead title="Testimoni & Serah Terima Unit" sub="Pengalaman pelanggan dan dokumentasi serah terima mobil, langsung dari perjalanan mereka." />
+      <PageHead title="Testimoni Pelanggan" sub="Ulasan asli dari traveler yang pernah menyewa mobil bersama kami, apa adanya." />
       <div className="w pg proof">
-        {testi.length > 0 && <section><h2>Kata pelanggan ({testi.length})</h2><Testimonials items={testi} /></section>}
+        <ReviewSummary sum={sum} />
+        {testi.length > 0 && <ReviewList items={testi} />}
         {hand.length > 0 && <section><h2>Foto serah terima unit ({hand.length})</h2><Handovers items={hand} /></section>}
         {!testi.length && !hand.length && <p className="empty">Testimoni dan foto serah terima segera hadir.</p>}
         <div className="proof-cta">

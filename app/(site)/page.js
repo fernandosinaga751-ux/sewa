@@ -4,12 +4,13 @@ import { getCars, getPosts, getProofs, getSettings } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import Image from 'next/image';
-import { waLink, tel, tgl, carImgs } from '@/lib/utils';
+import { waLink, tel, tgl, carImgs, scoreOf } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 import RotatingWord from '@/components/RotatingWord';
 import { FAQ, faqLd } from '@/lib/faq';
 import Faq from '@/components/Faq';
 import { Testimonials, Handovers } from '@/components/Proof';
+import ReviewSummary from '@/components/ReviewSummary';
 
 export const revalidate = 60;
 export async function generateMetadata() {
@@ -36,6 +37,8 @@ export default async function Home() {
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
   const bg = cars.map(carImgs).find((a) => a.length)?.[0];
   const ld = faqLd();
+  // ulasan pilihan beranda: skor 9 ke atas dan ada isinya, terbaru dulu (semua ulasan lengkap ada di /testimoni)
+  const pilihan = testi.filter((t) => scoreOf(t) >= 9 && String(t.text || '').length >= 40).slice(0, 3);
   return (
     <>
       <JsonLd data={ld} />
@@ -128,8 +131,9 @@ export default async function Home() {
       </section>
 
       {(testi.length > 0 || hand.length > 0) && <section className="w sec proof">
-        <div className="sh2"><h2>Dipercaya pelanggan di Medan</h2><Link className="lnk" href="/testimoni">Lihat semua</Link></div>
-        {testi.length > 0 && <Testimonials items={testi.slice(0, 3)} />}
+        <div className="sh2"><h2>Dipercaya pelanggan di Medan</h2><Link className="lnk" href="/testimoni">Lihat semua ulasan</Link></div>
+        <ReviewSummary sum={s.reviewSummary} compact />
+        {pilihan.length > 0 && <><h3 className="proof-h">Ulasan pilihan</h3><Testimonials items={pilihan} /></>}
         {hand.length > 0 && <><h3 className="proof-h">Foto serah terima unit</h3><Handovers items={hand.slice(0, 4)} /></>}
       </section>}
 
