@@ -243,3 +243,8 @@
 .serp-d{font-size:13.5px;line-height:1.5;color:#4d5156;overflow-wrap:anywhere}
 
 .ad-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* editor ukuran kecil (itinerary, FAQ, termasuk, catatan harga) */
+.re.cp .re-ed{min-height:120px;padding:10px 14px 16px}
+.re.cp .re-tb{padding:6px;gap:4px 8px}
+.re.cp .re-b{min-width:32px;height:32px}

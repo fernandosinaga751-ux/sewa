@@ -1,14 +1,32 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { cleanHtml, textToHtml, toText } from '@/lib/richtext';
-import { toCloud } from '@/lib/cloud';
+import { toCloud, urlToCloud } from '@/lib/cloud';
 import { Icon } from './icons';
 
 const escA = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Editor artikel (WYSIWYG). Hasil paste dari Word / Google Docs / website dipertahankan
+// Tanda poin di awal baris (hasil copy dari WhatsApp, Notes, Word, dsb.) dibuang karena sudah diganti poin daftar
+const BULLET = /^\s*(?:[-*\u2022\u00b7\u25aa\u25cf\u25e6\u2714\u2713\u2705\u274c\u2717\u2718\u2611\u2013\u2014]\ufe0f?|\d{1,2}[.)])\s*/u;
+// Mode daftar: teks biasa, satu baris = satu poin
+const linesToList = (text) => {
+  const items = String(text || '').split(/\r?\n/).map((l) => l.replace(BULLET, '').trim()).filter(Boolean);
+  return items.length ? '<ul>' + items.map((i) => `<li>${escA(i)}</li>`).join('') + '</ul>' : '';
+};
+// Mode daftar: paragraf/baris hasil paste HTML tanpa daftar diubah menjadi poin
+const paraToList = (h) => {
+  if (!h || /<(ul|ol|table|h[2-4]|blockquote|img|hr|pre)\b/i.test(h)) return h;
+  const items = h.split(/<\/p>/i).flatMap((x) => x.replace(/<p(?: [^>]*)?>/i, '').split(/<br\s*\/?>/i))
+    .map((x) => x.replace(BULLET, '').trim()).filter((x) => toText(x));
+  return items.length ? '<ul>' + items.map((x) => `<li>${x}</li>`).join('') + '</ul>' : h;
+};
+
+// Editor teks (WYSIWYG). Hasil paste dari Word / Google Docs / website dipertahankan
 // (judul, tebal, miring, daftar, tautan, gambar, tabel) dan dibersihkan dari format sampah.
-export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
+// Gambar hasil paste dari website lain otomatis disalin ke Cloudinary agar tidak hilang.
+//  compact : tinggi kecil (itinerary, FAQ, dsb.)
+//  listMode: teks biasa / paragraf yang ditempel otomatis jadi daftar poin (satu baris = satu poin)
+export default function RichEditor({ value, onChange, onError, imgAlt = '', compact = false, listMode = false, placeholder = '' }) {
   const ref = useRef(null);
   const last = useRef(null);
   const saved = useRef(null);
@@ -16,6 +34,7 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
   const [act, setAct] = useState({});
   const [lk, setLk] = useState(null);
   const [up, setUp] = useState(false);
+  const tried = useRef(new Set());
 
   useEffect(() => {
     if (ref.current && value !== last.current) { ref.current.innerHTML = value || ''; last.current = value; }
@@ -44,6 +63,30 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
   const cmd = (c, v) => { ref.current.focus(); try { document.execCommand(c, false, v); } catch (e) { /* diabaikan */ } sync(); };
   const insertHtml = (h) => { ref.current.focus(); try { document.execCommand('insertHTML', false, h); } catch (e) { /* diabaikan */ } sync(); };
   const blk = (t) => cmd('formatBlock', curBlock() === t ? '<p>' : `<${t}>`);
+
+  // Gambar dari website lain (hasil paste) disalin ke Cloudinary; jika gagal, tetap memakai alamat aslinya
+  const rehost = async () => {
+    const el = ref.current;
+    if (!el) return;
+    const list = Array.from(el.querySelectorAll('img')).filter((im) => {
+      const src = im.getAttribute('src') || '';
+      return /^https:\/\//i.test(src) && !/(^|\.)cloudinary\.com\//i.test(src.replace(/^https:\/\//i, '')) && !tried.current.has(src);
+    }).slice(0, 15);
+    if (!list.length) return;
+    setUp(true);
+    let fail = 0;
+    for (const im of list) {
+      const src = im.getAttribute('src');
+      tried.current.add(src);
+      try {
+        const url = await urlToCloud(src);
+        if (ref.current && ref.current.contains(im)) im.setAttribute('src', url);
+      } catch (e) { fail += 1; }
+    }
+    setUp(false);
+    if (ref.current) sync();
+    if (fail && onError) onError(`${fail} gambar dari website lain tidak bisa disalin ke server dan tetap memakai alamat aslinya. Unggah ulang gambar itu agar aman.`);
+  };
 
   const saveSel = () => {
     const s = window.getSelection();
@@ -75,10 +118,11 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
     const text = cd.getData('text/plain');
     const imgs = Array.from(cd.files || []).filter((f) => f.type.startsWith('image/'));
     e.preventDefault();
-    const clean = html ? cleanHtml(html) : '';
-    if (toText(clean) || /<img/.test(clean)) { insertHtml(clean); return; }
+    let clean = html ? cleanHtml(html) : '';
+    if (listMode) clean = paraToList(clean);
+    if (toText(clean) || /<img/.test(clean)) { insertHtml(clean); setTimeout(rehost, 0); return; }
     if (imgs.length) { upload(imgs); return; }
-    if (text) insertHtml(cleanHtml(textToHtml(text)));
+    if (text) insertHtml(cleanHtml(listMode ? linesToList(text) : textToHtml(text)));
   };
   const onDrop = (e) => {
     const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => f.type.startsWith('image/'));
@@ -87,8 +131,8 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
   const onFocus = () => {
     const el = ref.current;
     if (!el.textContent && !el.querySelector('img,table,ul,ol')) {
-      el.innerHTML = '<p><br></p>';
-      const r = document.createRange(); r.setStart(el.firstChild, 0); r.collapse(true);
+      el.innerHTML = listMode ? '<ul><li><br></li></ul>' : '<p><br></p>';
+      const r = document.createRange(); r.setStart(listMode ? el.firstChild.firstChild : el.firstChild, 0); r.collapse(true);
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     }
   };
@@ -119,7 +163,7 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
   );
 
   return (
-    <div className="re">
+    <div className={`re${compact ? ' cp' : ''}`}>
       <div className="re-tb" role="toolbar" aria-label="Format teks">
         <div className="re-g">
           {B('Judul besar (H2)', () => blk('h2'), 'H2', act.blk === 'h2')}
@@ -136,12 +180,12 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
           {B('Daftar nomor', () => cmd('insertOrderedList'), <Icon n="ol" size={16} />, act.ol)}
           {B('Kutipan', () => blk('blockquote'), <Icon n="quote" size={16} />, act.blk === 'blockquote')}
         </div>
-        <div className="re-g">
+        {!compact && <div className="re-g">
           {B('Rata kiri', () => cmd('justifyLeft'), <Icon n="alignl" size={16} />)}
           {B('Rata tengah', () => cmd('justifyCenter'), <Icon n="alignc" size={16} />)}
           {B('Rata kanan', () => cmd('justifyRight'), <Icon n="alignr" size={16} />)}
           {B('Rata kanan-kiri', () => cmd('justifyFull'), <Icon n="alignj" size={16} />)}
-        </div>
+        </div>}
         <div className="re-g">
           {B('Tautan', openLink, <Icon n="link" size={16} />)}
           {B(up ? 'Mengunggah gambar…' : 'Sisipkan gambar', () => { saveSel(); fileRef.current.click(); }, up ? '…' : <Icon n="img" size={16} />)}
@@ -162,13 +206,14 @@ export default function RichEditor({ value, onChange, onError, imgAlt = '' }) {
         </div>
       )}
       <div className="re-wrap">
-        {empty && <div className="re-ph" aria-hidden="true">Tulis atau tempel artikel di sini. Hasil copy-paste dari Word, Google Docs, atau website akan tampil sama.</div>}
+        {empty && <div className="re-ph" aria-hidden="true">{placeholder || 'Tulis atau tempel di sini. Hasil copy-paste dari Word, Google Docs, atau website akan tampil sama.'}</div>}
         <div ref={ref} className="re-ed prose" contentEditable suppressContentEditableWarning spellCheck lang="id"
           role="textbox" aria-multiline="true" aria-label="Isi artikel"
           onInput={sync} onBlur={sync} onFocus={onFocus} onPaste={onPaste} onDrop={onDrop} />
       </div>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; if (fs.length) upload(fs); }} />
-      <p className="re-hint">Tips: paste langsung dari Word atau Google Docs. Ctrl+Shift+V menempel sebagai teks biasa. Gambar bisa di-paste, diseret ke sini, atau lewat tombol gambar (maks. 10 MB).</p>
+      {!compact && <p className="re-hint">Tips: paste langsung dari Word, Google Docs, atau website lain, tampilannya dipertahankan dan gambar disalin ke server Anda. Ctrl+Shift+V menempel sebagai teks biasa. Gambar juga bisa diseret ke sini atau lewat tombol gambar (maks. 10 MB).</p>}
+      {listMode && <p className="re-hint">Satu baris = satu poin. Tempel daftar dari WhatsApp atau Word, tanda poin otomatis dirapikan.</p>}
     </div>
   );
 }
