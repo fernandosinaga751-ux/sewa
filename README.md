@@ -35,7 +35,13 @@ git push -u origin main
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
 Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/panduan-wisata. Di HP, menu ada di bar bawah.
 Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
-- **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
+- **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, Termasuk, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
+  - **Tab Termasuk**: isi *Sudah termasuk* dan *Belum termasuk* (satu baris = satu poin). Di halaman paket tampil dua kolom bertanda centang dan silang. Tombol "Isi contoh" membantu memulai.
+  - **Copy-paste dari website lain**: Deskripsi, Aktivitas, Itinerary, Catatan harga, Termasuk, dan jawaban FAQ memakai editor yang mempertahankan tampilan asli (judul, tebal, daftar, tabel, tautan, gambar). Gambar dari website lain otomatis disalin ke Cloudinary milik Anda agar tidak hilang. Ctrl+Shift+V menempel sebagai teks biasa.
+  - **Rapi untuk SEO**: di website, judul hasil paste otomatis disesuaikan agar urutan H1 > H2 > H3 benar (satu H1 per halaman), gambar tanpa alt diberi alt otomatis, dan tautan ke website lain diberi `nofollow`. Skor SEO di tab SEO kini juga menilai panjang deskripsi, kelengkapan Termasuk, dan FAQ.
+  - **Bagikan**: tombol WhatsApp, Facebook, X, Telegram, Gmail, Email, Salin link, dan menu Bagikan bawaan HP (untuk Instagram, TikTok, dsb.) tampil di atas dan di bawah halaman paket. Klik tombol tercatat sebagai event `share` (content_type `tour`) di GA4/GTM.
+  - **Tata letak halaman**: kartu pesan menempel di kanan (harga mulai dari, durasi, tombol WhatsApp dan telepon, share). Di HP kartu tampil tepat di bawah foto. Tag dipindah ke bagian bawah.
+  - Data paket lama (teks biasa) tetap tampil seperti semula dan otomatis dikonversi saat dibuka di editor, tidak perlu migrasi.
 - **Pengaturan Web > Mata Uang**: atur mata uang (kode, simbol, nama). Yang pertama jadi default; pengunjung bisa berganti mata uang di halaman paket.
 - **Pengaturan Web** juga berisi kontak, media sosial, Brand & SEO, dan Jenis Mobil.
 Teks halaman Our Service ada di `lib/services.js`.

@@ -22,7 +22,7 @@ export default function Analytics({ id, gtm }) {
       const href = el.getAttribute('href') || '';
       const text = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80);
       const share = el.getAttribute('data-share');
-      if (share) return send('share', { method: share, content_type: 'article', item_id: window.location.pathname });
+      if (share) { const box = el.closest('[data-share-type]'); return send('share', { method: share, content_type: box ? box.getAttribute('data-share-type') : 'article', item_id: window.location.pathname }); }
       if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) { send('click_whatsapp', { link_text: text }); return send('generate_lead', { method: 'whatsapp', link_text: text }); }
       if (href.startsWith('tel:')) { send('click_telepon', { link_text: text }); return send('generate_lead', { method: 'telepon', link_text: text }); }
       if (href.startsWith('mailto:')) return send('click_email', { link_text: text });

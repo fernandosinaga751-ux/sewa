@@ -272,8 +272,9 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
 /* halaman detail paket tour */
 .tour-pg{padding-top:28px;padding-bottom:70px}
 .tour-h{font-size:clamp(2rem,5vw,3.2rem);margin:6px 0 14px}
-.tour-m{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-.chipx{background:rgba(14,59,54,.08);color:var(--mu);padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px}
+.tour-m{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:18px}
+.tour-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipx{display:inline-flex;align-items:center;gap:8px;background:rgba(14,59,54,.08);color:var(--tx);padding:9px 15px;border-radius:999px;font-weight:600;font-size:14px}.chipx svg{color:var(--g2);flex:none}
 .wish{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--tx);font:600 15px var(--fb);cursor:pointer;padding:8px 4px}
 .wish svg{transition:transform .3s var(--ease),fill .2s}.wish:hover svg{transform:scale(1.18)}.wish.on svg{fill:#e5484d;stroke:#e5484d}
 .tg{position:relative;display:grid;grid-template-columns:2fr 1fr;gap:6px;height:clamp(260px,46vw,520px);border-radius:22px;overflow:hidden;background:#dfe9e5}
@@ -438,4 +439,67 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
   .rv-sum-main{gap:14px}.rv-big{width:92px;height:92px;border-radius:22px}.rv-big span{font-size:2.1rem}.rv-label{font-size:1.35rem}
   .rv-card{grid-template-columns:1fr;gap:12px;padding:16px}
   .rv-count{margin-left:0;flex-basis:100%}
+}
+
+/* ===== Paket tour: isi hasil editor, Termasuk / Belum Termasuk, share ===== */
+.tsec .prose p,.tsec .prose ul,.tsec .prose ol{max-width:78ch}
+.tsec .prose h3{font:700 1.3rem/1.3 var(--fb);margin:1.5em 0 .4em}
+.tsec .prose h4{font:700 1.1rem/1.3 var(--fb);margin:1.3em 0 .4em}
+.itin .prose p,.itin .prose ul,.itin .prose ol{font-size:1rem;line-height:1.75}
+.itin .prose h4{font-size:1rem}
+.pnote .prose p,.pnote .prose ul,.pnote .prose ol{font-size:1rem;margin-bottom:8px}
+.pnote .prose>:last-child{margin-bottom:0}
+.fq .prose{color:var(--mu);margin:0 0 16px;max-width:64ch}
+.fq .prose p,.fq .prose ul,.fq .prose ol{font-size:1rem;line-height:1.75}
+.fq .prose p{margin:0 0 .8em;max-width:none}
+.fq .prose h4{font-size:1rem;color:var(--tx)}
+
+.inc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.inc-g.one{grid-template-columns:minmax(0,640px)}
+.inc{background:var(--sf);border:1px solid var(--bd);border-radius:18px;padding:20px 22px;min-width:0}
+.inc h3{display:flex;align-items:center;gap:10px;font:700 1.15rem/1.3 var(--fb);margin:0 0 12px}
+.inc h3 svg{flex:none;width:30px;height:30px;padding:6px;border-radius:50%}
+.inc.yes h3 svg{background:rgba(37,211,102,.2);color:#128a43}
+.inc.no h3 svg{background:rgba(229,72,77,.16);color:#d13438}
+.inc .prose ul{list-style:none;padding-left:0;margin-bottom:0}
+.inc .prose ul>li{position:relative;padding-left:32px;margin:.55em 0;line-height:1.6}
+.inc .prose ul>li::before{position:absolute;left:0;top:.12em;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 var(--fb)}
+.inc.yes .prose ul>li::before{content:"\2713";background:rgba(37,211,102,.2);color:#128a43}
+.inc.no .prose ul>li::before{content:"\2715";background:rgba(229,72,77,.16);color:#d13438}
+.inc .prose p{font-size:1rem;margin-bottom:.7em}
+@media(prefers-color-scheme:dark){.inc.yes h3 svg,.inc.yes .prose ul>li::before{color:#4ade80}.inc.no h3 svg,.inc.no .prose ul>li::before{color:#ff8a8d}}
+@media(max-width:760px){.inc-g{grid-template-columns:minmax(0,1fr)}.inc{padding:18px}}
+
+.shr-b.tele:hover{background:#229ed9;border-color:#229ed9;color:#fff}
+.tour-pg .shr:not(.c){margin:30px 0 0;padding-top:24px;border-top:1px solid var(--bd);justify-content:flex-start}
+.tour-pg .shr:not(.c) .shr-t{flex-basis:100%;margin:0 0 2px}
+.tour-cta.m-only{display:none}
+.tour-tags{margin:26px 0 0}
+
+/* tata letak paket tour: isi di kiri, kartu pesan menempel di kanan (di HP tampil tepat di bawah foto) */
+.tour-lay{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:44px;align-items:start;margin-top:26px}
+.tour-main{min-width:0}
+.tour-main .ttabs{margin-top:0}
+.tour-side{position:sticky;top:calc(84px + env(safe-area-inset-top,0));min-width:0}
+.bk{background:var(--sf);border:1px solid var(--bd);border-radius:22px;padding:24px;box-shadow:0 22px 44px -28px rgba(14,59,54,.5)}
+.bk-l{margin:0;font-size:13.5px;font-weight:600;color:var(--mu)}
+.bk-p{margin:4px 0 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.bk-p b{font:700 clamp(1.6rem,3vw,2rem)/1.1 var(--fd)}.bk-p small{color:var(--mu);font-size:14px}
+.bk-ul{list-style:none;margin:18px 0;padding:16px 0;border-block:1px solid var(--bd);display:grid;gap:11px}
+.bk-ul li{display:flex;align-items:flex-start;gap:11px;font-size:15px;line-height:1.4}.bk-ul svg{flex:none;color:var(--g2);margin-top:1px}
+.bk .btn{width:100%;padding:15px 22px}
+.bk .btn+.btn{margin-top:10px}
+.bk .btn.ghost{background:transparent;color:var(--tx);border:1.5px solid var(--bd)}.bk .btn.ghost:hover{background:rgba(14,59,54,.06)}
+.tour-pg .bk .shr.c{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tour-pg .bk .shr-t{grid-column:1/-1;text-align:center;margin:0 0 2px}
+.tour-pg .bk .shr.c .shr-b{justify-content:center;padding:10px 0}
+.tsec .prose li::marker{color:var(--y2)}
+@media(max-width:980px){
+  .tour-lay{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:20px}
+  .tour-side{position:static;order:-1}
+  .bk{padding:20px}
+  .bk .shr{display:none}
+  .bk-ul{display:none}
+  .tour-cta.m-only{display:block}
+  .bk-p{margin-bottom:14px}
 }
