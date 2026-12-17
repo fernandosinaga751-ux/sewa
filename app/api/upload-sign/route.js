@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const FORMATS = 'jpg,jpeg,png,webp,avif';
+const FORMATS = { image: 'jpg,jpeg,png,webp,avif', video: 'mp4,webm,mov' };
 const FOLDER = 'sewa-mobil-medan';
 
 // Memberi "tanda tangan" upload Cloudinary, hanya untuk admin yang login (UID = ADMIN_UID).
@@ -24,9 +24,14 @@ export async function POST(req) {
   } catch (e) { /* diabaikan: dianggap tidak valid */ }
   if (!uid || uid !== ADMIN_UID) return NextResponse.json({ error: 'Tidak berwenang' }, { status: 403 });
 
+  // jenis berkas: gambar (bawaan) atau video untuk perayaan
+  let type = 'image';
+  try { if ((await req.json()).type === 'video') type = 'video'; } catch (e) { /* tanpa isi = gambar */ }
+  const formats = FORMATS[type];
+
   const timestamp = Math.floor(Date.now() / 1000);
   // parameter harus urut abjad
-  const toSign = `allowed_formats=${FORMATS}&folder=${FOLDER}&timestamp=${timestamp}`;
+  const toSign = `allowed_formats=${formats}&folder=${FOLDER}&timestamp=${timestamp}`;
   const signature = crypto.createHash('sha1').update(toSign + secret).digest('hex');
-  return NextResponse.json({ cloudName: cloud, apiKey: key, timestamp, signature, folder: FOLDER, allowedFormats: FORMATS });
+  return NextResponse.json({ cloudName: cloud, apiKey: key, timestamp, signature, folder: FOLDER, allowedFormats: formats, resourceType: type });
 }

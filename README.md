@@ -35,6 +35,13 @@ git push -u origin main
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
 Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/panduan-wisata. Di HP, menu ada di bar bawah.
 Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
+- **Perayaan & Promo** (menu Dashboard > Perayaan): pasang foto atau video ucapan Natal, Tahun Baru, Imlek, Ramadan, Idul Fitri/Adha, 17 Agustus, atau promo apa saja di beranda.
+  - Pilih *Mulai cepat* untuk mengisi ucapan, warna, dan tanggal otomatis, lalu unggah foto atau video (video maksimal 40 MB, disarankan 10-30 detik; MP4, WebM, atau MOV).
+  - Atur tanggal mulai dan selesai (waktu WIB). Perayaan muncul dan hilang sendiri, tidak perlu diubah manual. Jika ada beberapa yang jadwalnya bertepatan, yang mulainya paling baru yang tampil.
+  - Cara tampil: banner besar di atas beranda, popup saat beranda dibuka (sekali per hari per pengunjung), atau keduanya. Tombol bisa diarahkan ke WhatsApp, Armada, Paket Tour, atau link lain.
+  - Video diputar otomatis tanpa suara dan berulang, dengan tombol jeda dan suara; tidak diputar otomatis bagi pengunjung yang mengaktifkan pengurangan animasi di perangkatnya.
+  - Tambahkan `?perayaan=1` di akhir alamat beranda untuk mencoba popup kapan saja.
+  - Data disimpan di dokumen `settings/celebrations`, jadi aturan Firestore tidak perlu diubah. Upload video memakai endpoint Cloudinary `video/upload` lewat API tanda tangan yang sama.
 - **Paket Tour**: tiap paket punya halaman detail (`/paket-tour/<id>`) dengan galeri, tab Deskripsi, Tentang Aktivitas, Itinerary, Harga, Termasuk, dan FAQ. Semuanya diisi di dashboard. Harga diisi per jenis mobil untuk setiap mata uang.
   - **Tab Termasuk**: isi *Sudah termasuk* dan *Belum termasuk* (satu baris = satu poin). Di halaman paket tampil dua kolom bertanda centang dan silang. Tombol "Isi contoh" membantu memulai.
   - **Copy-paste dari website lain**: Deskripsi, Aktivitas, Itinerary, Catatan harga, Termasuk, dan jawaban FAQ memakai editor yang mempertahankan tampilan asli (judul, tebal, daftar, tabel, tautan, gambar). Gambar dari website lain otomatis disalin ke Cloudinary milik Anda agar tidak hilang. Ctrl+Shift+V menempel sebagai teks biasa.

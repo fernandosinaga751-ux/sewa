@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { pageMeta } from '@/lib/meta';
-import { getCars, getPosts, getProofs, getSettings } from '@/lib/data';
+import { getCars, getPosts, getProofs, getSettings, getCelebrations } from '@/lib/data';
 import { CarCard, CarScene, JsonLd, Photo } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import Image from 'next/image';
@@ -11,6 +11,8 @@ import { FAQ, faqLd } from '@/lib/faq';
 import Faq from '@/components/Faq';
 import { Testimonials, Handovers } from '@/components/Proof';
 import ReviewSummary from '@/components/ReviewSummary';
+import { CelebrationBanner, CelebrationPopup } from '@/components/Celebration';
+import { pickActive, safeHref } from '@/lib/celebration';
 
 export const revalidate = 60;
 export async function generateMetadata() {
@@ -33,15 +35,24 @@ const ROT = ['Sewa Mobil', 'Rental Mobil', 'Rental Lepas Kunci', 'Airport Transf
 const WORDS = ['Lepas Kunci', 'Dengan Sopir', 'All Inclusive', 'Car Wedding', 'Airport Transfer', 'Tour Sumatera'];
 
 export default async function Home() {
-  const [s, cars, posts, testi, hand] = await Promise.all([getSettings(), getCars(), getPosts(), getProofs('testimoni'), getProofs('serah-terima')]);
+  const [s, cars, posts, testi, hand, celItems] = await Promise.all([getSettings(), getCars(), getPosts(), getProofs('testimoni'), getProofs('serah-terima'), getCelebrations()]);
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
   const bg = cars.map(carImgs).find((a) => a.length)?.[0];
   const ld = faqLd();
+  // Perayaan yang sedang tampil (jadwal mengikuti tanggal WIB). Tombolnya diubah menjadi alamat siap pakai di sini.
+  const cel = pickActive(celItems);
+  if (cel) {
+    const t = cel.cta?.type;
+    const href = t === 'wa' ? waLink(s, `Halo, saya melihat ucapan ${cel.title || 'perayaan'} di website dan ingin bertanya`) : t === 'armada' ? '/armada' : t === 'tour' ? '/layanan/tour-sumatera' : t === 'custom' ? safeHref(cel.cta.url) : '';
+    cel.cta = href && cel.cta.text ? { text: cel.cta.text, href, ext: /^https?:/i.test(href) } : null;
+  }
   // ulasan pilihan beranda: skor 9 ke atas dan ada isinya, terbaru dulu (semua ulasan lengkap ada di /testimoni)
   const pilihan = testi.filter((t) => scoreOf(t) >= 9 && String(t.text || '').length >= 40).slice(0, 3);
   return (
     <>
       <JsonLd data={ld} />
+      {cel && cel.mode !== 'popup' && <CelebrationBanner c={cel} />}
+      {cel && cel.mode !== 'banner' && <CelebrationPopup c={cel} />}
 
       <section className="hero" data-pz data-pzm="top">
         <div className="sky" aria-hidden="true">

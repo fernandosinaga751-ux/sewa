@@ -9,6 +9,7 @@ export const NAV = [
   ['tours', 'Paket Tour', 'compass', 'Tour'],
   ['posts', 'Panduan Wisata', 'doc', 'Panduan'],
   ['proofs', 'Testimoni & Serah Terima', 'star', 'Testimoni'],
+  ['celebrations', 'Perayaan & Promo', 'spark', 'Perayaan'],
   ['settings', 'Pengaturan Web', 'gear', 'Atur'],
 ];
 

@@ -9,6 +9,7 @@ import Shell from '@/components/admin/Shell';
 import { Overview, CarsPanel, ServicesPanel, PostsPanel } from '@/components/admin/panels';
 import ToursPanel from '@/components/admin/tours';
 import ProofsPanel from '@/components/admin/proofs';
+import CelebrationsPanel from '@/components/admin/celebrations';
 import SettingsPanel from '@/components/admin/settings';
 import Palette from '@/components/admin/Palette';
 import { ConfirmHost } from '@/components/admin/kit';
@@ -18,6 +19,7 @@ async function fetchAll() {
   const [cars, posts, units, st] = await Promise.all([g('cars'), g('posts'), g('units'), getDoc(doc(db, 'settings', 'site'))]);
   // koleksi baru 'proofs': jika aturan Firestore belum diperbarui, jangan gagalkan seluruh dashboard
   const proofs = await g('proofs').catch(() => []);
+  const celeb = await getDoc(doc(db, 'settings', 'celebrations')).then((x) => (x.exists() && Array.isArray(x.data().items) ? x.data().items : [])).catch(() => []);
   const s = { ...DEFAULT_SETTINGS, ...(st.exists() ? st.data() : {}) };
   if (!Array.isArray(s.currencies) || !s.currencies.length) s.currencies = DEFAULT_SETTINGS.currencies;
   if (!Array.isArray(s.types) || !s.types.length) s.types = DEFAULT_SETTINGS.types;
@@ -25,6 +27,7 @@ async function fetchAll() {
     cars: cars.sort((a, b) => String(a.name).localeCompare(String(b.name))),
     posts: posts.sort((a, b) => String(b.date).localeCompare(String(a.date))),
     proofs: proofs.sort((a, b) => String(b.date || b.created).localeCompare(String(a.date || a.created))),
+    celeb,
     units: units.sort((a, b) => String(b.created).localeCompare(String(a.created))),
     s,
   };
@@ -99,6 +102,7 @@ export default function Admin() {
           {view === 'tours' && <ToursPanel {...p} />}
           {view === 'posts' && <PostsPanel {...p} />}
           {view === 'proofs' && <ProofsPanel {...p} />}
+          {view === 'celebrations' && <CelebrationsPanel {...p} />}
           {view === 'settings' && <SettingsPanel {...p} />}
         </div>
       )}
