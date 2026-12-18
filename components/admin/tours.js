@@ -104,7 +104,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
                 <div className="ad-rep" key={i}>
                   <div className="ad-rep-h"><b>Hari {i + 1}</b><div><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, -1)} aria-label="Naik"><Icon n="up" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => move('itinerary', i, 1)} aria-label="Turun"><Icon n="chev" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => rm('itinerary', i)} aria-label="Hapus"><Icon n="trash" size={16} /></button></div></div>
                   <Field label="Judul hari"><input value={x.title} onChange={(e) => upd('itinerary', i, { title: e.target.value })} placeholder="Medan - Bukit Lawang" /></Field>
-                  <Field label="Kegiatan"><RichEditor compact value={x.desc} onChange={(h) => upd('itinerary', i, { desc: h })} onError={(m) => notify(m, 'err')} imgAlt={x.title || `Hari ${i + 1} ${f.name || ''}`.trim()} placeholder="Jadwal dan kegiatan hari ini…" /></Field>
+                  <Field label="Kegiatan" hint="Tulis per jam, satu kegiatan satu poin, contoh: 08.00 – Penjemputan di hotel. Baris di bawahnya menjadi keterangan. Di website otomatis tampil sebagai jadwal rapi."><RichEditor compact value={x.desc} onChange={(h) => upd('itinerary', i, { desc: h })} onError={(m) => notify(m, 'err')} imgAlt={x.title || `Hari ${i + 1} ${f.name || ''}`.trim()} placeholder="Jadwal dan kegiatan hari ini…" /></Field>
                 </div>))}
               <button type="button" className="ad-btn ghost" onClick={() => set('itinerary', [...f.itinerary, { title: '', desc: '' }])}><Icon n="plus" size={16} />Tambah hari</button>
             </>}

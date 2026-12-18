@@ -6,7 +6,7 @@ import { TourGallery, TourTabs, TourPrices, WishButton } from '@/components/Tour
 import ShareBar from '@/components/ShareBar';
 import { Icon } from '@/components/icons';
 import { tourSeoAuto } from '@/lib/seo';
-import { excerpt, hasContent, plainBody } from '@/lib/richtext';
+import { excerpt, hasContent, plainBody, itineraryHtml } from '@/lib/richtext';
 import { SITE, carImgs, cldUrl, OG_T, tourRows, tourMin, tourFrom, waLink, waNum, tel } from '@/lib/utils';
 
 export const revalidate = 60;
@@ -88,7 +88,16 @@ export default async function Tour({ params }) {
           {hasDesc && <section id="deskripsi" className="tsec"><h2>Deskripsi</h2><Body text={u.desc} shift={1} alt={alt} /></section>}
           {hasAbout && <section id="aktivitas" className="tsec"><h2>Tentang Aktivitas</h2><Body text={u.about} shift={1} alt={`Aktivitas ${alt}`} /></section>}
           {itin.length > 0 && <section id="itinerary" className="tsec"><h2>Itinerary</h2>
-            <ol className="itin">{itin.map((d, i) => <li key={i}><span className="itin-d">Hari {i + 1}</span><div><h3>{d.title || `Hari ${i + 1}`}</h3>{hasContent(d.desc) && <Body text={d.desc} shift={2} alt={`${d.title || `Hari ${i + 1}`} - ${alt}`} />}</div></li>)}</ol></section>}
+            <ol className="itin">{itin.map((d, i) => {
+              const name = d.title || `Hari ${i + 1}`;
+              const html = hasContent(d.desc) ? itineraryHtml(d.desc, name, { alt: `${name} - ${alt}` }) : '';
+              return (
+                <li key={i}>
+                  <div className="itin-h"><span className="itin-d">Hari {i + 1}</span><h3>{name}</h3></div>
+                  {html && <div className="prose itin-b" dangerouslySetInnerHTML={{ __html: html }} />}
+                </li>
+              );
+            })}</ol></section>}
           {rows.length > 0 && <section id="harga" className="tsec"><h2>Harga</h2>
             <TourPrices rows={rows} currencies={s.currencies} wa={waNum(s.wa)} name={u.name} />
             {hasNote && <div className="pnote"><Body text={u.priceNote} shift={2} alt={`Harga ${alt}`} /></div>}</section>}
