@@ -18,6 +18,7 @@ export default function Palette({ open, onClose, d, go, toggleTheme }) {
       { g: 'Buat baru', t: 'Tambah mobil', ic: 'plus', run: () => go('cars', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tambah paket tour', ic: 'plus', run: () => go('tours', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tambah perayaan (Natal, Imlek, dll.)', ic: 'spark', run: () => go('celebrations', { action: 'new' }) },
+      { g: 'Buat baru', t: 'Tambah tanya-jawab chat otomatis', ic: 'chat', run: () => go('chatbot', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tulis panduan wisata', ic: 'plus', run: () => go('posts', { action: 'new' }) },
       { g: 'Buat baru', t: 'Tambah unit Car Wedding', ic: 'heart', run: () => go('services', { action: 'new', svc: 'car-wedding' }) },
       { g: 'Buat baru', t: 'Tambah unit Airport Transfer', ic: 'plane', run: () => go('services', { action: 'new', svc: 'airport-transfer' }) },

@@ -3,6 +3,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Ganti GANTI_UID_ADMIN dengan UID user admin dari Firebase Authentication
     function isAdmin() { return request.auth != null && request.auth.uid == 'GANTI_UID_ADMIN'; }
+    // Pertanyaan chatbot yang belum terjawab: pengunjung hanya boleh menambah catatan baru atau menaikkan hitungannya;
+    // hanya admin yang boleh membaca dan menghapus
+    match /chatlogs/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['q', 't', 'n'])
+        && request.resource.data.q is string && request.resource.data.q.size() >= 3 && request.resource.data.q.size() <= 200
+        && request.resource.data.t is string && request.resource.data.t.size() <= 40
+        && request.resource.data.n == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t', 'n'])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.t is string && request.resource.data.t.size() <= 40;
+    }
     match /{col}/{id} {
       allow read: if col in ['cars', 'posts', 'settings', 'units', 'proofs'];
       allow write: if isAdmin() && col in ['cars', 'posts', 'settings', 'units', 'proofs'];

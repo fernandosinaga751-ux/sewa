@@ -10,6 +10,7 @@ export const NAV = [
   ['posts', 'Panduan Wisata', 'doc', 'Panduan'],
   ['proofs', 'Testimoni & Serah Terima', 'star', 'Testimoni'],
   ['celebrations', 'Perayaan & Promo', 'spark', 'Perayaan'],
+  ['chatbot', 'Chat Otomatis', 'chat', 'Chat'],
   ['settings', 'Pengaturan Web', 'gear', 'Atur'],
 ];
 

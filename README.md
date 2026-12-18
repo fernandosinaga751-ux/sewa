@@ -35,6 +35,13 @@ git push -u origin main
 Buka `https://domainanda.com/<ADMIN_PATH>` lalu login. Alamat `/admin` dan alamat internal aslinya menampilkan 404.
 Dashboard: mode terang/gelap (tombol bulan/matahari di kanan atas), sidebar yang bisa diciutkan, dan pencarian/perintah cepat dengan Ctrl+K (Cmd+K di Mac) untuk berpindah halaman, menambah data, atau mencari mobil/paket/panduan-wisata. Di HP, menu ada di bar bawah.
 Dashboard punya menu: Ringkasan, Armada & Harga, Car Wedding & Airport, Paket Tour, Artikel, dan Pengaturan Web.
+- **Chat Otomatis** (menu Dashboard > Chat Otomatis): tombol chat di semua halaman website yang menjawab pertanyaan pengunjung dari database Anda, tanpa layanan AI berbayar.
+  - **Jawaban otomatis dari data website**: daftar mobil dan harganya (tiap mobil), kapasitas penumpang, paket tour (harga, itinerary, sudah/belum termasuk), layanan, kontak, alamat, jam buka, dan cara memesan. Selalu mengikuti data terbaru, tidak perlu diisi ulang.
+  - **Tanya-jawab buatan Anda**: tambahkan pertanyaan beserta variasi cara menanyakannya dan jawabannya (bisa dengan tombol WhatsApp atau link). Tombol **Tambah contoh tanya-jawab** menyiapkan 10 pertanyaan umum (DP, BBM, syarat sewa, pembatalan, dll.) dalam keadaan NONAKTIF; isi bagian [dalam kurung] sesuai aturan usaha Anda lalu aktifkan.
+  - **Uji chat**: ketik pertanyaan dan lihat jawaban serta skor kecocokannya sebelum pengunjung mencobanya.
+  - **Belum terjawab**: pertanyaan yang tidak bisa dijawab bot tercatat dan diurutkan dari yang paling sering ditanyakan. Klik *Jawab* untuk membuat tanya-jawabnya. Fitur pencatatan ini butuh aturan Firestore koleksi `chatlogs`: salin aturan terbaru dari `firestore.rules` ke Firebase Console > Firestore > Rules, lalu Publish. Tanpa itu, bot tetap berjalan normal.
+  - Bila bot tidak yakin atau tidak tahu, pengunjung diarahkan ke WhatsApp dengan pertanyaannya sudah terisi. Bot memberi catatan jujur ("belum punya info khusus tentang ...") untuk kata yang tidak ada di database.
+  - Chat bisa dimatikan, dan nama serta pesan sambutannya diubah, di tab Pengaturan. Event GA4/GTM: `chat_open` dan `chat_question`.
 - **Perayaan & Promo** (menu Dashboard > Perayaan): pasang foto atau video ucapan Natal, Tahun Baru, Imlek, Ramadan, Idul Fitri/Adha, 17 Agustus, atau promo apa saja di beranda.
   - Pilih *Mulai cepat* untuk mengisi ucapan, warna, dan tanggal otomatis, lalu unggah foto atau video (video maksimal 40 MB, disarankan 10-30 detik; MP4, WebM, atau MOV).
   - Atur tanggal mulai dan selesai (waktu WIB). Perayaan muncul dan hilang sendiri, tidak perlu diubah manual. Jika ada beberapa yang jadwalnya bertepatan, yang mulainya paling baru yang tampil.

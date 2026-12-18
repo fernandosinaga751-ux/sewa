@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, query, orderBy, limit } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
 import { DEFAULT_SETTINGS } from '@/lib/utils';
 import { Icon } from '@/components/icons';
@@ -10,6 +10,7 @@ import { Overview, CarsPanel, ServicesPanel, PostsPanel } from '@/components/adm
 import ToursPanel from '@/components/admin/tours';
 import ProofsPanel from '@/components/admin/proofs';
 import CelebrationsPanel from '@/components/admin/celebrations';
+import ChatbotPanel from '@/components/admin/chatbot';
 import SettingsPanel from '@/components/admin/settings';
 import Palette from '@/components/admin/Palette';
 import { ConfirmHost } from '@/components/admin/kit';
@@ -20,6 +21,11 @@ async function fetchAll() {
   // koleksi baru 'proofs': jika aturan Firestore belum diperbarui, jangan gagalkan seluruh dashboard
   const proofs = await g('proofs').catch(() => []);
   const celeb = await getDoc(doc(db, 'settings', 'celebrations')).then((x) => (x.exists() && Array.isArray(x.data().items) ? x.data().items : [])).catch(() => []);
+  const botDoc = await getDoc(doc(db, 'settings', 'chatbot')).then((x) => (x.exists() ? x.data() : {})).catch(() => ({}));
+  const bot = { on: true, name: 'Asisten Virtual', welcome: '', fallback: '', ...botDoc, entries: Array.isArray(botDoc.entries) ? botDoc.entries : [] };
+  // catatan pertanyaan yang belum terjawab; gagal dibaca = aturan Firestore "chatlogs" belum dipasang
+  let chatlogs = [], chatlogsErr = false;
+  try { chatlogs = (await getDocs(query(collection(db, 'chatlogs'), orderBy('t', 'desc'), limit(150)))).docs.map((x) => ({ id: x.id, ...x.data() })); } catch (e) { chatlogsErr = true; }
   const s = { ...DEFAULT_SETTINGS, ...(st.exists() ? st.data() : {}) };
   if (!Array.isArray(s.currencies) || !s.currencies.length) s.currencies = DEFAULT_SETTINGS.currencies;
   if (!Array.isArray(s.types) || !s.types.length) s.types = DEFAULT_SETTINGS.types;
@@ -28,6 +34,9 @@ async function fetchAll() {
     posts: posts.sort((a, b) => String(b.date).localeCompare(String(a.date))),
     proofs: proofs.sort((a, b) => String(b.date || b.created).localeCompare(String(a.date || a.created))),
     celeb,
+    bot,
+    chatlogs,
+    chatlogsErr,
     units: units.sort((a, b) => String(b.created).localeCompare(String(a.created))),
     s,
   };
@@ -103,6 +112,7 @@ export default function Admin() {
           {view === 'posts' && <PostsPanel {...p} />}
           {view === 'proofs' && <ProofsPanel {...p} />}
           {view === 'celebrations' && <CelebrationsPanel {...p} />}
+          {view === 'chatbot' && <ChatbotPanel {...p} />}
           {view === 'settings' && <SettingsPanel {...p} />}
         </div>
       )}

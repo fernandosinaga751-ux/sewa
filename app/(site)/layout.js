@@ -1,17 +1,18 @@
 import Link from 'next/link';
-import { getSettings } from '@/lib/data';
+import { getSettings, getChatbot } from '@/lib/data';
 import { SITE, tel, waLink, socialUrl, cldUrl, OG_T, mapLink, gaId, gtmId, hoursText, hoursSpec } from '@/lib/utils';
 import Analytics from '@/components/Analytics';
 import { JsonLd } from '@/components/ui';
 import Header from '@/components/Header';
 import ScrollFX from '@/components/ScrollFX';
+import ChatWidget from '@/components/ChatWidget';
 import { Icon } from '@/components/icons';
 import { SERVICES } from '@/lib/services';
 
 export const revalidate = 60;
 
 export default async function SiteLayout({ children }) {
-  const s = await getSettings();
+  const [s, bot] = await Promise.all([getSettings(), getChatbot()]);
   const wa = waLink(s, 'Halo, saya ingin sewa mobil di Medan');
   const ld = {
     '@context': 'https://schema.org', '@type': 'AutoRental', '@id': SITE + '/#bisnis',
@@ -47,6 +48,7 @@ export default async function SiteLayout({ children }) {
           </div>
           <div className="w ft-c">© {new Date().getFullYear()} {s.legalName || s.siteName}</div>
         </footer>
+        {bot.on !== false && <ChatWidget name={bot.name} />}
         <a className="fab" href={wa} target="_blank" rel="noopener" aria-label="Chat WhatsApp"><Icon n="wa" size={26} /></a>
     </>
   );
