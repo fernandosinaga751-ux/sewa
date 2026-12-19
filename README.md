@@ -147,3 +147,9 @@ Catatan: foto lama yang sebelumnya diunggah ke Firebase Storage tetap tampil. Un
 - Beranda menampilkan 3 "Ulasan pilihan" (skor 9 ke atas); halaman `/testimoni` menampilkan semua.
 - Jangan menambahkan schema `aggregateRating`/`Review` dari ulasan ini: Google tidak menampilkannya untuk ulasan bisnis sendiri dan itu bisa dianggap menyesatkan.
 
+## Pindah domain (misalnya dari domain lama ke dearmarentcar.com)
+Alamat website tidak tertulis permanen di kode; semuanya (canonical, sitemap, robots, Open Graph, data terstruktur, tombol share) mengikuti variabel `NEXT_PUBLIC_SITE_URL`.
+
+1. Di hosting, ubah variabel: `NEXT_PUBLIC_SITE_URL=https://dearmarentcar.com` dan `OLD_DOMAINS=sewamobilmurah.site` (domain lama, pisahkan dengan koma jika lebih dari satu). Sambungkan kedua domain ke proyek yang sama, lalu **deploy ulang** (nilai `NEXT_PUBLIC_` ditanam saat build).
+2. Hasilnya otomatis: domain lama (dengan dan tanpa www) dan `www.dearmarentcar.com` dialihkan permanen (301/308) ke `https://dearmarentcar.com` dengan path yang sama. Pastikan pengaturan "domain utama" di hosting juga `dearmarentcar.com` agar tidak terjadi pengalihan bolak-balik.
+3. Buka Dashboard > Pengaturan Web > **Pindah Domain**: pindai dan ganti alamat lama yang masih ada di artikel, pengaturan, paket tour, dan sebagainya, lalu ikuti daftar langkah di Search Console, Analytics, Firebase, Bing, dan profil bisnis.

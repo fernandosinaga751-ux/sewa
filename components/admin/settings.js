@@ -1,4 +1,5 @@
 'use client';
+import DomainMove from './domain';
 import { useEffect, useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -8,7 +9,7 @@ import { DEFAULT_REVIEW_SUMMARY } from '@/lib/seed-reviews';
 import { Icon } from '@/components/icons';
 import { Field, Head, PhotoPicker, useSaver } from './kit';
 
-const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['ulasan', 'Ulasan Marketplace'], ['google', 'Google & Analytics'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
+const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['ulasan', 'Ulasan Marketplace'], ['google', 'Google & Analytics'], ['domain', 'Pindah Domain'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
 
 const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 // "Nama | 9,1" per baris -> [['Nama', 9.1]]
@@ -156,6 +157,7 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
             </div>))}
           <button type="button" className="ad-btn ghost" onClick={() => set('currencies', [...s.currencies, { code: '', symbol: '', name: '' }])}><Icon n="plus" size={16} />Tambah mata uang</button>
         </>}
+        {tab === 'domain' && <DomainMove notify={notify} />}
         {tab === 'jenis' && <>
           <p className="ad-note">Jenis mobil dipakai untuk mengelompokkan armada dan sebagai pilihan saat menambah mobil.</p>
           <div className="ad-chips">{s.types.map((t) => <span key={t}>{t}<button type="button" onClick={() => set('types', s.types.filter((x) => x !== t))} aria-label={`Hapus ${t}`}><Icon n="close" size={14} /></button></span>)}</div>

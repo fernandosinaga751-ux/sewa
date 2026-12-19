@@ -286,3 +286,14 @@
 .ad-tbl{width:100%;border-collapse:collapse;font-size:14px}.ad-tbl th,.ad-tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd)}
 .ad-setform{max-width:620px;margin-top:14px}
 @media(max-width:700px){.ad-qa{flex-direction:column;align-items:stretch}.ad-qa .ad-ia{justify-content:flex-start}}
+
+/* Pindah domain */
+.ad-domain{display:grid;gap:18px}
+.ad-dscan{margin-top:14px;display:grid;gap:12px}
+.ad-dtbl{overflow-x:auto;border:1px solid var(--bd);border-radius:14px}
+.ad-dtbl .ad-tbl td{vertical-align:top;word-break:break-word}
+.ad-check{margin:8px 0 0;padding-left:0;list-style:none;display:grid;gap:10px;counter-reset:ck}
+.ad-check li{counter-increment:ck;display:grid;gap:3px;padding:12px 14px 12px 46px;position:relative;background:var(--sf);border:1px solid var(--bd);border-radius:14px;font-size:14px;line-height:1.55}
+.ad-check li::before{content:counter(ck);position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--prih);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.ad-check li span{color:var(--mu)}
+.ad-dtbl .ad-tbl td:first-child,.ad-dtbl .ad-tbl th:first-child{min-width:140px}
