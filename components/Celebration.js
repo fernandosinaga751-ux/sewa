@@ -45,7 +45,7 @@ function Media({ c, priority }) {
         </>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageSrc(c.media)} alt={c.title || 'Perayaan'} {...(priority ? { fetchPriority: 'high' } : { loading: 'lazy' })} decoding="async" />
+        <img src={imageSrc(c.media, 720)} srcSet={[480, 720, 1080].map((w) => `${imageSrc(c.media, w)} ${w}w`).join(', ')} sizes="(max-width:700px) 92vw, 560px" alt={c.title || 'Perayaan'} {...(priority ? { fetchPriority: 'high' } : { loading: 'lazy' })} decoding="async" />
       )}
     </div>
   );

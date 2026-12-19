@@ -27,9 +27,13 @@ export default function ScrollFX() {
     const update = () => {
       tick = false;
       const vh = window.innerHeight;
+      // 1) baca semua ukuran lebih dulu, 2) baru tulis style (menghindari forced reflow)
+      const reads = [];
       vis.forEach((box) => {
         const r = box.getBoundingClientRect();
-        const c = box.dataset.pzm === 'top' ? -window.scrollY : r.top + r.height / 2 - vh / 2;
+        reads.push([box, box.dataset.pzm === 'top' ? -window.scrollY : r.top + r.height / 2 - vh / 2]);
+      });
+      reads.forEach(([box, c]) => {
         (boxes.get(box) || []).forEach((el) => {
           const y = -c * (parseFloat(el.dataset.par) || 0) * k;
           const x = -c * (parseFloat(el.dataset.parx) || 0) * k;
@@ -51,8 +55,11 @@ export default function ScrollFX() {
       el.classList.remove('pre');
       setTimeout(() => { el.style.transition = ''; }, 1000 + d);
     }), { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll(REVEAL).forEach((el) => {
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+    const els = [...document.querySelectorAll(REVEAL)];
+    const lim = window.innerHeight * 0.92;
+    const tops = els.map((el) => el.getBoundingClientRect().top); // semua pembacaan sekaligus
+    els.forEach((el, n) => {
+      if (tops[n] < lim) return;
       const i = [...el.parentElement.children].indexOf(el);
       el.dataset.d = String((i % 6) * 80);
       el.classList.add('pre');

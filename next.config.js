@@ -18,7 +18,7 @@ module.exports = {
   poweredByHeader: false,
   compress: true,
   staticPageGenerationTimeout: 180,
-  images: { loader: 'custom', loaderFile: './lib/cloudinaryLoader.js' },
+  images: { loader: 'custom', loaderFile: './lib/cloudinaryLoader.js', deviceSizes: [360, 480, 640, 750, 828, 1080, 1280, 1600], imageSizes: [64, 96, 128, 256, 384] },
   // Menu "Artikel" diganti "Panduan Wisata": link lama (/artikel/...) dialihkan permanen agar link yang sudah dibagikan dan peringkat Google tidak hilang
   async redirects() {
     return [

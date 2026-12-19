@@ -1,5 +1,3 @@
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/manrope';
 import './globals.css';
 import { getSettings } from '@/lib/data';
 import { SITE, cldUrl, OG_T, metaCode } from '@/lib/utils';
@@ -35,7 +33,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="id">
       <head>
-        <link rel="preconnect" href="https://res.cloudinary.com" />
+        <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
       </head>
       <body>{children}</body>
