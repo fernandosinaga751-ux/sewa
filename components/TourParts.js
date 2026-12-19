@@ -4,22 +4,23 @@ import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import Lightbox from './Lightbox';
 
-// Galeri: foto besar + satu foto samping + tombol "Galeri foto" (buka semua foto)
+// Galeri ala marketplace tour: 1 foto besar di kiri + sampai 4 foto kecil (grid 2x2) di kanan, langsung tampil 5 foto.
+// Jumlah foto kurang dari 5 tetap rapi (tata letak menyesuaikan). Klik foto membuka semua foto di lightbox.
 export function TourGallery({ imgs, alt }) {
   const [open, setOpen] = useState(-1);
   const n = imgs.length;
   if (!n) return <div className="tg tg1"><div className="ph" aria-hidden="true"><Icon n="car" size={72} /></div></div>;
+  const show = imgs.slice(0, 5);
+  const k = show.length;
   return (
-    <div className={`tg${n === 1 ? ' tg1' : ''}`}>
-      <button type="button" className="tg-m" onClick={() => setOpen(0)} aria-label="Perbesar foto utama">
-        <Image src={imgs[0]} alt={alt} fill priority sizes="(max-width:860px) 100vw, 780px" style={{ objectFit: 'cover' }} />
-      </button>
-      {n > 1 && (
-        <button type="button" className="tg-s" onClick={() => setOpen(1)} aria-label="Perbesar foto kedua">
-          <Image src={imgs[1]} alt={`${alt}, foto 2`} fill sizes="(max-width:860px) 0px, 400px" style={{ objectFit: 'cover' }} />
+    <div className={`tg tg-n${k}`}>
+      {show.map((u, i) => (
+        <button key={`${u}-${i}`} type="button" className={`tg-c ${['tg-a','tg-bb','tg-cc','tg-dd','tg-ee'][i]}`} onClick={() => setOpen(i)} aria-label={i === 0 ? 'Perbesar foto utama' : `Perbesar foto ${i + 1}`}>
+          <Image src={u} alt={i === 0 ? alt : `${alt}, foto ${i + 1}`} fill priority={i === 0}
+            sizes={i === 0 ? '(max-width:860px) 100vw, 580px' : '(max-width:860px) 50vw, 290px'} style={{ objectFit: 'cover' }} />
         </button>
-      )}
-      {n > 1 && <button type="button" className="tg-b" onClick={() => setOpen(0)}><Icon n="gallery" size={18} />Galeri foto ({n})</button>}
+      ))}
+      {n > 1 && <button type="button" className="tg-b" onClick={() => setOpen(0)}><Icon n="gallery" size={18} />Galeri foto{n > 5 ? ` (${n})` : ''}</button>}
       <Lightbox imgs={imgs} index={open} setIndex={setOpen} alt={alt} />
     </div>
   );
