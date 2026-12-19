@@ -1,11 +1,11 @@
 import { Icon } from './icons';
-import { bln, fmtScore } from '@/lib/utils';
+import { bln, fmtScore, toPairs } from '@/lib/utils';
 
 // Ringkasan skor (gaya marketplace perjalanan): skor besar, rincian per aspek, dan topik yang sering dibahas.
 // Angka berasal dari Admin > Pengaturan Web > Ulasan, sesuai halaman penyedia di marketplace (bukan hitungan website ini).
 export default function ReviewSummary({ sum, compact }) {
   if (!sum || !sum.score) return null;
-  const sub = sum.sub || [], topics = sum.topics || [];
+  const sub = toPairs(sum.sub), topics = toPairs(sum.topics);
   return (
     <section className={`rv-sum${compact ? ' c' : ''}`} aria-label={`Rating ${fmtScore(sum.score)} dari ${sum.count} ulasan di ${sum.source}`}>
       <div className="rv-sum-main">

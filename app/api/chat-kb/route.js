@@ -17,7 +17,7 @@ export async function GET() {
   const brand = s.siteName || s.name || 'kami';
   return NextResponse.json({
     on: bot.on !== false, brand, name: bot.name || 'Asisten Virtual', wa: waNum(s.wa),
-    welcome: bot.welcome || `Halo! Saya ${bot.name || 'asisten virtual'} ${brand}. Tanyakan harga mobil, paket tour, jam buka, atau cara memesan. Saya jawab langsung.`,
+    welcome: bot.welcome || `Hallo, ada yang bisa di bantu seputar Rental Mobil Medan? Saya ${bot.name || 'asisten virtual'} ${brand}. Tanyakan harga mobil, paket tour, jam buka, atau cara memesan.`,
     fallback: bot.fallback || 'Maaf, saya belum punya jawaban untuk pertanyaan itu. Pertanyaan Anda sudah kami catat. Untuk jawaban cepat, silakan chat admin kami lewat WhatsApp.',
     entries,
   }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });

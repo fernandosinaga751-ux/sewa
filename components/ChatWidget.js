@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { buildIndex, answer } from '@/lib/chatbot';
 import { safeHref } from '@/lib/celebration';
@@ -53,6 +54,7 @@ export default function ChatWidget({ name = 'Asisten Virtual' }) {
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const [hint, setHint] = useState(false);
+  const home = usePathname() === '/';
   const box = useRef(null), inp = useRef(null), btn = useRef(null), loading = useRef(false);
   const ix = useMemo(() => (kb ? buildIndex(kb.entries) : null), [kb]);
   const byId = useMemo(() => new Map((kb ? kb.entries : []).map((e) => [e.id, e])), [kb]);
@@ -84,15 +86,16 @@ export default function ChatWidget({ name = 'Asisten Virtual' }) {
     if (kb && kb.entries && msgs.length === 0) setMsgs([{ from: 'bot', text: kb.welcome, chips: true }]);
   }, [kb]); // eslint-disable-line
 
-  // petunjuk kecil di dekat tombol, sekali per sesi
+  // sapaan di dekat tombol chat: di halaman utama muncul lebih cepat, sekali per sesi
   useEffect(() => {
+    if (!home) return undefined;
     let seen = false;
     try { seen = sessionStorage.getItem('cb:hint') === '1'; } catch (e) { /* abaikan */ }
     if (seen) return undefined;
-    const a = setTimeout(() => { setHint(true); try { sessionStorage.setItem('cb:hint', '1'); } catch (e) { /* abaikan */ } }, 7000);
-    const b = setTimeout(() => setHint(false), 17000);
+    const a = setTimeout(() => { setHint(true); try { sessionStorage.setItem('cb:hint', '1'); } catch (e) { /* abaikan */ } }, 1200);
+    const b = setTimeout(() => setHint(false), 21000);
     return () => { clearTimeout(a); clearTimeout(b); };
-  }, []);
+  }, [home]);
 
   // fokus, tombol Esc, kunci gulir halaman di layar kecil
   useEffect(() => {
@@ -171,7 +174,7 @@ export default function ChatWidget({ name = 'Asisten Virtual' }) {
     <>
       {!open && (
         <>
-          {hint && <button type="button" className="cb-hint" onClick={openChat}>Ada yang bisa kami bantu? <b>Tanya di sini</b></button>}
+          {hint && <button type="button" className="cb-hint" onClick={openChat}>Hallo, ada yang bisa di bantu seputar Rental Mobil Medan? <b>Tanya di sini</b></button>}
           <button ref={btn} type="button" className="cb-fab" onClick={openChat} onMouseEnter={load} onFocus={load} aria-label="Buka chat, tanya jawab otomatis"><Icon n="chat" size={26} /></button>
         </>
       )}

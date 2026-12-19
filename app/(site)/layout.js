@@ -49,7 +49,7 @@ export default async function SiteLayout({ children }) {
           <div className="w ft-c">© {new Date().getFullYear()} {s.legalName || s.siteName}</div>
         </footer>
         {bot.on !== false && <ChatWidget name={bot.name} />}
-        <a className="fab" href={wa} target="_blank" rel="noopener" aria-label="Chat WhatsApp"><Icon n="wa" size={26} /></a>
+        {bot.on === false && <a className="fab" href={wa} target="_blank" rel="noopener" aria-label="Chat WhatsApp"><Icon n="wa" size={26} /></a>}
     </>
   );
 }

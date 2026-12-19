@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
-import { cldUrl, metaCode } from '@/lib/utils';
+import { cldUrl, metaCode, toPairs, fromPairs } from '@/lib/utils';
 import { DEFAULT_REVIEW_SUMMARY } from '@/lib/seed-reviews';
 import { Icon } from '@/components/icons';
 import { Field, Head, PhotoPicker, useSaver } from './kit';
@@ -19,8 +19,8 @@ const normSum = (r) => {
   return {
     source: String(r.source || '').trim(), vendor: String(r.vendor || '').trim(), score: Math.max(0, Math.min(10, num(r.score))), label: String(r.label || '').trim(),
     count: Math.max(0, Math.round(num(r.count))), asOf: r.asOf || '', url: String(r.url || '').trim(),
-    sub: r.subText !== undefined ? lines(r.subText) : r.sub || [],
-    topics: r.topicsText !== undefined ? lines(r.topicsText).map(([n, v]) => [n, Math.round(v)]) : r.topics || [],
+    sub: fromPairs(r.subText !== undefined ? lines(r.subText) : r.sub),
+    topics: fromPairs(r.topicsText !== undefined ? lines(r.topicsText).map(([n, v]) => [n, Math.round(v)]) : r.topics),
   };
 };
 
@@ -92,7 +92,7 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
         {tab === 'ulasan' && (() => {
           const r = { ...DEFAULT_REVIEW_SUMMARY, ...(s.reviewSummary || {}) };
           const setR = (p) => set('reviewSummary', { ...r, ...p });
-          const toLines = (a) => (a || []).map(([n, v]) => `${n} | ${String(v).replace('.', ',')}`).join('\n');
+          const toLines = (a) => toPairs(a).map(([n, v]) => `${n} | ${String(v).replace('.', ',')}`).join('\n');
           return <>
             <div className="ad-sec"><h4>Ringkasan skor dari marketplace</h4>
               <p>Tampil di halaman Testimoni dan beranda dengan tulisan sumbernya. <b>Salin angka persis</b> dari halaman penyedia Anda (misalnya Traveloka) dan perbarui berkala. Jangan diisi dengan angka yang bukan dari sumber itu.</p>
