@@ -2,6 +2,9 @@ import './globals.css';
 import { getSettings } from '@/lib/data';
 import { SITE, cldUrl, OG_T, metaCode } from '@/lib/utils';
 
+// Kode verifikasi Google Search Console (metode Tag HTML). Admin > Pengaturan > Brand & SEO bisa menimpanya.
+const GSC_DEFAULT = 'SUwMxzpyBmT3MhWFTKOhfnvAAzYohuufT3FpqvGDWqM';
+
 export const revalidate = 60;
 
 export async function generateMetadata() {
@@ -17,7 +20,7 @@ export async function generateMetadata() {
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
     // verifikasi Google Search Console & Bing Webmaster: isi dari Admin > Pengaturan > Brand & SEO (atau env)
     verification: (() => {
-      const g = metaCode(s.gscCode || process.env.NEXT_PUBLIC_GSC_VERIFICATION), b = metaCode(s.bingCode);
+      const g = metaCode(s.gscCode || process.env.NEXT_PUBLIC_GSC_VERIFICATION || GSC_DEFAULT), b = metaCode(s.bingCode);
       return g || b ? { google: g || undefined, other: b ? { 'msvalidate.01': b } : undefined } : undefined;
     })(),
     formatDetection: { telephone: false },
