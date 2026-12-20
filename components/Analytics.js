@@ -3,11 +3,13 @@ import Script from 'next/script';
 import { useEffect } from 'react';
 
 // Pelacakan:
-//  - Mode GTM  (gtm = 'GTM-XXXX'): memuat Google Tag Manager. GA4 diatur di dalam GTM. Event dikirim ke dataLayer.
-//  - Mode GA4  (id  = 'G-XXXX')  : memuat gtag.js langsung (dipakai bila GTM kosong).
+//  - Mode GA4  (id  = 'G-XXXX')  : memuat gtag.js langsung. Dipakai lebih dulu (ID bawaan ada di lib/utils.js).
+//  - Mode GTM  (gtm = 'GTM-XXXX'): hanya bila ID GA4 kosong. GA4 diatur di dalam GTM. Event dikirim ke dataLayer.
 // Event bisnis rental: click_whatsapp, click_telepon, click_email, generate_lead, share.
 // Hanya aktif di situs produksi (bukan saat development).
-export default function Analytics({ id, gtm }) {
+export default function Analytics({ id, gtm: gtmId }) {
+  // GA4 langsung diutamakan. GTM hanya dipakai bila tidak ada ID GA4, supaya data tidak terhitung dua kali.
+  const gtm = id ? '' : gtmId;
   const active = !!(gtm || id);
   useEffect(() => {
     if (!active) return undefined;

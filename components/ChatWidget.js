@@ -138,6 +138,25 @@ export default function ChatWidget({ name = 'Asisten Virtual' }) {
     if (!t || !ix || typing) return;
     setMsgs((x) => [...x, { from: 'me', text: t }]);
     setText('');
+    if (kb.ai) { askAi(t); return; }
+    local(t);
+  };
+  // jawaban AI (server /api/chat-ai). Kalau gagal atau dibatasi, otomatis memakai jawaban bawaan.
+  const askAi = (t) => {
+    const hist = msgs.slice(-6).map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: String(m.text || '') })).filter((m) => m.content);
+    setTyping(true);
+    fetch('/api/chat-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: t, history: hist }) })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('ai'))))
+      .then((d) => {
+        if (!d || !d.text) throw new Error('ai');
+        setTyping(false);
+        setMsgs((x) => [...x, { from: 'bot', text: d.text, cta: d.wa ? { text: 'Chat admin via WhatsApp', href: waHref(`Halo, saya ingin bertanya: ${t}`), ext: true } : null }]);
+        track('chat_question', { result: 'ai' });
+        if (d.wa) logQ(t);
+      })
+      .catch(() => { setTyping(false); local(t); });
+  };
+  const local = (t) => {
     const r = answer(ix, t, { brand: kb.brand });
     track('chat_question', { result: r.kind });
     if (r.kind === 'answer') { respondEntry(r.entry, r.related, r.unknown); if (r.unknown && r.unknown.length) logQ(t); }
