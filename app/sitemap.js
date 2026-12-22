@@ -3,6 +3,7 @@ import { SITE } from '@/lib/utils';
 import { SERVICES } from '@/lib/services';
 
 export const revalidate = 3600;
+const TRIP = (process.env.NEXT_PUBLIC_TRIP_URL || 'https://trip.dearmarentcar.com').replace(/\/$/, '');
 
 export default async function sitemap() {
   const [cars, posts, tours] = await Promise.all([getCars(), getPosts(), getUnits('tour-sumatera')]);
@@ -21,6 +22,8 @@ export default async function sitemap() {
     { url: SITE + '/kontak', changeFrequency: 'yearly', priority: 0.6 },
     ...cars.map((c) => ({ url: `${SITE}/armada/${c.id}`, changeFrequency: 'weekly', priority: 0.8 })),
     ...tours.map((u) => ({ url: `${SITE}/paket-tour/${u.id}`, lastModified: dt(u.created), changeFrequency: 'weekly', priority: 0.8 })),
+    { url: TRIP, lastModified: lastTour, changeFrequency: 'weekly', priority: 0.8 },
+    ...tours.map((u) => ({ url: `${TRIP}/${u.id}`, lastModified: dt(u.created), changeFrequency: 'weekly', priority: 0.7 })),
     ...posts.map((p) => ({ url: `${SITE}/panduan-wisata/${p.id}`, lastModified: dt(p.updated || p.date), changeFrequency: 'monthly', priority: 0.6 })),
 ];
 }
