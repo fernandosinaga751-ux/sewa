@@ -46,7 +46,7 @@ export function TourTabs({ items }) {
 }
 
 // Tabel harga: jenis mobil x mata uang yang dipilih pengunjung
-export function TourPrices({ rows, currencies, wa, name }) {
+export function TourPrices({ rows, currencies, book }) {
   const avail = currencies.filter((c) => rows.some((r) => Number(r.p?.[c.code]) > 0));
   const list = avail.length ? avail : currencies.slice(0, 1);
   const [code, setCode] = useState(list[0]?.code);
@@ -66,12 +66,11 @@ export function TourPrices({ rows, currencies, wa, name }) {
       <div className="tp">
         {rows.map((r, i) => {
           const v = Number(r.p?.[cur.code]) || 0;
-          const msg = `Halo, saya tertarik paket tour ${name} dengan ${r.car}${v ? ` (${fmt(v)})` : ''}`;
           return (
             <div className="tp-r" key={i}>
               <div className="tp-c"><Icon n="car" size={20} /><b>{r.car}</b></div>
               <div className="tp-p">{v ? <><b>{fmt(v)}</b><small>per paket</small></> : <b>Hubungi kami</b>}</div>
-              <a className="btn s wa" href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener"><Icon n="wa" size={16} />Pesan</a>
+              <a className="btn s" href={`${book}?mobil=${i}`}>Booking</a>
             </div>
           );
         })}

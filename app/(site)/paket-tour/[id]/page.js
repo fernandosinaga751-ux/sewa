@@ -7,7 +7,7 @@ import ShareBar from '@/components/ShareBar';
 import { Icon } from '@/components/icons';
 import { tourSeoAuto } from '@/lib/seo';
 import { excerpt, hasContent, plainBody, itineraryHtml } from '@/lib/richtext';
-import { SITE, carImgs, cldUrl, OG_T, tourRows, tourMin, tourFrom, waLink, waNum, tel } from '@/lib/utils';
+import { SITE, carImgs, cldUrl, OG_T, tourRows, tourMin, tourFrom, TRIP_URL } from '@/lib/utils';
 
 export const revalidate = 60;
 
@@ -44,6 +44,7 @@ export default async function Tour({ params }) {
   const hasDesc = hasContent(u.desc), hasAbout = hasContent(u.about), hasNote = hasContent(u.priceNote);
   const inc = hasContent(u.included), exc = hasContent(u.excluded);
   const alt = `Paket tour ${u.name}`;
+  const book = `${TRIP_URL}/${u.id}`;
   const tabs = [
     hasDesc && { id: 'deskripsi', label: 'Deskripsi' },
     hasAbout && { id: 'aktivitas', label: 'Tentang Aktivitas' },
@@ -99,7 +100,7 @@ export default async function Tour({ params }) {
               );
             })}</ol></section>}
           {rows.length > 0 && <section id="harga" className="tsec"><h2>Harga</h2>
-            <TourPrices rows={rows} currencies={s.currencies} wa={waNum(s.wa)} name={u.name} />
+            <TourPrices rows={rows} currencies={s.currencies} book={book} />
             {hasNote && <div className="pnote"><Body text={u.priceNote} shift={2} alt={`Harga ${alt}`} /></div>}</section>}
           {(inc || exc) && <section id="termasuk" className="tsec"><h2>Sudah Termasuk &amp; Belum Termasuk</h2>
             <div className={`inc-g${inc && exc ? '' : ' one'}`}>
@@ -110,7 +111,7 @@ export default async function Tour({ params }) {
             {faq.map((f, i) => <details key={i} className="fq"><summary><h3>{f.q}</h3><Icon n="chev" size={20} /></summary><Body text={f.a} shift={2} /></details>)}</section>}
           {(u.tags || []).length > 0 && <ul className="tags tour-tags" aria-label="Tag paket">{u.tags.map((t) => <li key={t}>{t}</li>)}</ul>}
           <ShareBar {...share} />
-          <div className="tour-cta end m-only"><a className="btn wa" href={waLink(s, `Halo, saya tertarik dengan paket tour ${u.name}`)} target="_blank" rel="noopener"><Icon n="wa" size={18} />Tanya dan pesan lewat WhatsApp</a></div>
+          <div className="tour-cta end m-only"><a className="btn" href={book}>Booking paket ini</a></div>
         </div>
         <aside className="tour-side" aria-label="Pesan paket ini">
           <div className="bk">
@@ -123,8 +124,7 @@ export default async function Tour({ params }) {
                 {rows.length > 0 && <li><Icon n="car" size={18} />{rows.length} pilihan mobil</li>}
               </ul>
             )}
-            <a className="btn wa" href={waLink(s, `Halo, saya tertarik dengan paket tour ${u.name}`)} target="_blank" rel="noopener"><Icon n="wa" size={18} />Pesan via WhatsApp</a>
-            {s.phone1 && <a className="btn ghost" href={tel(s.phone1)}><Icon n="phone" size={18} />Telepon {s.phone1}</a>}
+            <a className="btn" href={book}>Booking paket ini</a>
             <ShareBar {...share} compact />
           </div>
         </aside>
