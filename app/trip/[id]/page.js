@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSettings, getUnits } from '@/lib/data';
+import { TourGallery } from '@/components/TourParts';
 import PdfButton from '@/components/PdfButton';
 import TripBooking from '@/components/TripBooking';
 import { excerpt, hasContent, bodyHtml } from '@/lib/richtext';
@@ -35,6 +36,7 @@ export default async function TripDetail({ params }) {
     <div className="tw">
       <Link href="/" className="tback">Semua paket</Link>
       <h1>{u.name}</h1>
+      <TourGallery imgs={carImgs(u, 12)} alt={`Paket tour ${u.name}`} />
       <TripBooking name={u.name} url={`${TRIP_URL}/${u.id}`} rows={tourRows(u)} currencies={s.currencies} wa={waNum(s.wa)} />
       <PdfButton detail={detail} rows={tourRows(u)} currencies={s.currencies} file={`${u.id}.pdf`} />
     </div>

@@ -1,6 +1,6 @@
 import './trip.css';
 import { getSettings } from '@/lib/data';
-import { SITE, cldUrl, waLink, tel, gaId, gtmId } from '@/lib/utils';
+import { cldUrl, waLink, gaId, gtmId } from '@/lib/utils';
 import Analytics from '@/components/Analytics';
 import { Icon } from '@/components/icons';
 
@@ -21,12 +21,7 @@ export default async function TripLayout({ children }) {
       </header>
       <Analytics id={gaId(s)} gtm={gtmId(s)} />
       <main>{children}</main>
-      <footer className="tf">
-        <div className="w">
-          <p>{s.address}</p>
-          <p><a href={tel(s.phone1)}>{s.phone1}</a> · <a href={SITE}>Sewa mobil di {SITE.replace(/^https?:\/\//, '')}</a></p>
-        </div>
-      </footer>
+      <footer className="tf"><a href="https://www.dearmarentcar.com">www.dearmarentcar.com</a></footer>
     </>
   );
 }
