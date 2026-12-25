@@ -9,7 +9,7 @@ import { DEFAULT_REVIEW_SUMMARY } from '@/lib/seed-reviews';
 import { Icon } from '@/components/icons';
 import { Field, Head, PhotoPicker, useSaver } from './kit';
 
-const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['ulasan', 'Ulasan Marketplace'], ['google', 'Google & Analytics'], ['domain', 'Pindah Domain'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil']];
+const TABS = [['kontak', 'Kontak & Lokasi'], ['sosial', 'Media Sosial'], ['brand', 'Brand & SEO'], ['ulasan', 'Ulasan Marketplace'], ['google', 'Google & Analytics'], ['domain', 'Pindah Domain'], ['mata', 'Mata Uang'], ['jenis', 'Jenis Mobil'], ['tautan', 'Tautan Bio']];
 
 const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 // "Nama | 9,1" per baris -> [['Nama', 9.1]]
@@ -26,6 +26,10 @@ const normSum = (r) => {
 
 const pick = (s) => JSON.stringify({
   reviewSummary: normSum(s.reviewSummary),
+  links: (s.links || []).map((l) => {
+    const url = String(l.url || '').trim();
+    return { title: String(l.title || '').trim(), url: url && !/^(https?:\/\/|mailto:|tel:)/i.test(url) ? `https://${url}` : url };
+  }).filter((l) => l.title || l.url),
   name: s.name, phone1: s.phone1, phone2: s.phone2, email: (s.email || '').trim(), wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
   siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gtmId: (s.gtmId || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
   legalName: (s.legalName || '').trim(), legalNote: (s.legalNote || '').trim(), open24: s.open24 !== false, hoursFrom: s.hoursFrom || '08:00', hoursTo: s.hoursTo || '20:00',
@@ -50,6 +54,7 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
     if (!s.types.length) { setTab('jenis'); throw new Error('Minimal 1 jenis mobil'); }
     if (s.gtmId && !/^GTM-[A-Z0-9]{4,10}$/i.test(s.gtmId.trim())) { setTab('google'); throw new Error('ID Tag Manager harus berformat GTM-XXXXXXX'); }
     if (s.ga4Id && !/^G-[A-Z0-9]{6,14}$/i.test(s.ga4Id.trim())) { setTab('google'); throw new Error('Measurement ID GA4 harus berformat G-XXXXXXXXXX'); }
+    if ((s.links || []).some((l) => !!String(l.title || '').trim() !== !!String(l.url || '').trim())) { setTab('tautan'); throw new Error('Tautan Bio: nama dan alamat harus diisi keduanya'); }
     const logo = logoF[0] ? await toCloud(logoF[0]) : s.logo || '';
     const ogImage = ogF[0] ? await toCloud(ogF[0]) : s.ogImage || '';
     const payload = JSON.parse(pick({ ...s, logo, ogImage }));
@@ -159,6 +164,23 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
           <button type="button" className="ad-btn ghost" onClick={() => set('currencies', [...s.currencies, { code: '', symbol: '', name: '' }])}><Icon n="plus" size={16} />Tambah mata uang</button>
         </>}
         {tab === 'domain' && <DomainMove notify={notify} />}
+        {tab === 'tautan' && (() => {
+          const list = s.links || [];
+          const upd = (i, patch) => set('links', list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+          const move = (i, dir) => { const a = [...list]; const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set('links', a); };
+          return <>
+            <p className="ad-note">Tautan tambahan di halaman link.dearmarentcar.com, misalnya TikTok, Google Review, atau promo. Klik Simpan setelah mengubah.</p>
+            {list.map((l, i) => (
+              <div className="ad-rep" key={i}>
+                <div className="ad-rep-h"><b>Tautan {i + 1}</b><div><button type="button" className="ad-ic sm" onClick={() => move(i, -1)} aria-label="Naik"><Icon n="up" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => move(i, 1)} aria-label="Turun"><Icon n="chev" size={16} /></button><button type="button" className="ad-ic sm" onClick={() => set('links', list.filter((_, j) => j !== i))} aria-label="Hapus tautan"><Icon n="trash" size={16} /></button></div></div>
+                <div className="ad-r2">
+                  <Field label="Nama"><input value={l.title} onChange={(e) => upd(i, { title: e.target.value })} placeholder="Contoh: Ulasan Google" /></Field>
+                  <Field label="Alamat tautan"><input value={l.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="https://…" /></Field>
+                </div>
+              </div>))}
+            <button type="button" className="ad-btn ghost" onClick={() => set('links', [...list, { title: '', url: '' }])}><Icon n="plus" size={16} />Tambah tautan</button>
+          </>;
+        })()}
         {tab === 'jenis' && <>
           <p className="ad-note">Jenis mobil dipakai untuk mengelompokkan armada dan sebagai pilihan saat menambah mobil.</p>
           <div className="ad-chips">{s.types.map((t) => <span key={t}>{t}<button type="button" onClick={() => set('types', s.types.filter((x) => x !== t))} aria-label={`Hapus ${t}`}><Icon n="close" size={14} /></button></span>)}</div>

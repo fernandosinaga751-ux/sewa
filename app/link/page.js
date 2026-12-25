@@ -9,7 +9,7 @@ export const metadata = { title: 'Tautan', description: 'Booking sewa mobil, pak
 
 export default async function LinkPage() {
   const [s, cars, tours] = await Promise.all([getSettings(), getCars(), getUnits('tour-sumatera')]);
-  const thumb = (list) => { const src = list.map((x) => carImgs(x)[0]).find(Boolean); return src ? cldUrl(src, 'c_fill,w_520,h_700,f_auto,q_auto') : ''; };
+  const thumb = (list) => { const src = list.map((x) => carImgs(x)[0]).find(Boolean); return src ? cldUrl(src, 'c_fill,w_440,h_600,f_auto,q_auto') : ''; };
   const wa = (n) => `https://wa.me/${waNum(n)}?text=${encodeURIComponent('Halo, saya lihat tautan di Instagram. Mau tanya sewa mobil.')}`;
   const main = 'https://www.dearmarentcar.com';
   const cards = [
@@ -22,6 +22,7 @@ export default async function LinkPage() {
     s.phone2 && { href: wa(s.phone2), title: 'WhatsApp 2', sub: s.phone2, icon: 'wa', color: '#14b8a6' },
     s.email && { href: `mailto:${s.email}`, title: 'Email', sub: s.email, icon: 'mail', color: '#3b82f6' },
     map && { href: map, title: 'Alamat', sub: s.address, icon: 'pin', color: '#a855f7' },
+    ...(s.links || []).filter((l) => /^(https?:\/\/|mailto:|tel:)/i.test(l.url)).map((l) => ({ href: l.url, title: l.title, sub: l.url.replace(/^(https?:\/\/(www\.)?|mailto:|tel:)/i, '').replace(/\/$/, ''), icon: 'link', color: '#f4b41a' })),
   ].filter(Boolean);
   const dock = [
     { href: main, label: 'Sewa mobil', icon: 'car' }, { href: TRIP_URL, label: 'Trip SUMUT', icon: 'compass' },
@@ -34,7 +35,7 @@ export default async function LinkPage() {
         <img className="lk-logo" src={s.logo ? cldUrl(s.logo, 'c_pad,w_96,h_96,b_white,f_auto') : '/logo.png'} alt="" width="44" height="44" />
         <span>{s.siteName}</span>
       </div>
-      <h1><small>Sewa mobil dan wisata</small>Mau ke mana?</h1>
+      <h1 className="lk-sr">Sewa mobil dan paket wisata</h1>
       <div className="lk-cards">
         {cards.map((c) => (
           <a key={c.title} className="lk-card" href={c.href}>
@@ -47,7 +48,7 @@ export default async function LinkPage() {
       <h2>Hubungi kami</h2>
       <ul className="lk-list">
         {rows.map((r) => (
-          <li key={r.title} style={{ '--c': r.color }}>
+          <li key={r.title + r.href} style={{ '--c': r.color }}>
             <a href={r.href} target={r.href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener">
               <span><b>{r.title}</b><small>{r.sub}</small></span><Icon n={r.icon} size={22} />
             </a>
