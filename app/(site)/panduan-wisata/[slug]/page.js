@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getPosts, getSettings } from '@/lib/data';
+import { getPosts, getSettings, getUnits } from '@/lib/data';
 import { Photo, Body, JsonLd } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import ShareBar from '@/components/ShareBar';
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function Post({ params }) {
-  const [s, posts] = await Promise.all([getSettings(), getPosts()]);
+  const [s, posts, tours] = await Promise.all([getSettings(), getPosts(), getUnits('tour-sumatera')]);
   const p = posts.find((x) => x.id === params.slug);
   if (!p) notFound();
   const d = p.desc || excerpt(p.body, p.fmt, 158);
@@ -44,7 +44,13 @@ export default async function Post({ params }) {
     publisher: { '@type': 'Organization', name: s.siteName || s.name, logo: { '@type': 'ImageObject', url: `${SITE}/logo.png` } },
   };
   const bc = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Panduan Wisata', '/panduan-wisata'], [p.title, `/panduan-wisata/${p.id}`]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + u })) };
-  const lain = posts.filter((x) => x.id !== p.id).slice(0, 3);
+  // Bergilir sesuai posisi artikel, agar setiap artikel mendapat tautan internal
+  const at = posts.indexOf(p);
+  const lain = [...posts.slice(at + 1), ...posts.slice(0, at)].slice(0, 3);
+  // Paket tour yang namanya disebut di judul artikel didahulukan
+  const judul = p.title.toLowerCase();
+  const skor = (u) => u.name.toLowerCase().split(/\W+/).filter((w) => w.length > 3 && !['paket', 'tour', 'trip', 'medan'].includes(w) && judul.includes(w)).length;
+  const paket = [...tours].sort((a, b) => skor(b) - skor(a)).slice(0, 3);
   const share = { url, path: `/panduan-wisata/${p.id}`, title: p.title, text: d };
   return (
     <div className="w pg"><JsonLd data={ld} /><JsonLd data={bc} />
@@ -54,6 +60,7 @@ export default async function Post({ params }) {
         <ShareBar {...share} compact />
         {p.img && <div className="im big-im"><Photo src={p.img} alt={p.title} priority /></div>}
         <Body text={p.body} fmt={p.fmt} />
+        {paket.length > 0 && (<><h2>Paket tour dari Medan</h2><ul>{paket.map((u) => <li key={u.id}><Link href={`/paket-tour/${u.id}`}>{u.name}</Link></li>)}</ul></>)}
         <ShareBar {...share} />
         <p><Link className="btn" href="/armada">Lihat armada dan harga</Link></p>
       </article>

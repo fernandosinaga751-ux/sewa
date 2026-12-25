@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { money, tgl } from '@/lib/utils';
+import { track } from '@/lib/track';
 import { Icon } from './icons';
 
 export default function TripBooking({ name, url, rows, currencies, wa, open = [] }) {
@@ -26,6 +27,8 @@ export default function TripBooking({ name, url, rows, currencies, wa, open = []
     const r = rows[car];
     const msg = ['Halo, saya mau pesan paket trip.', `Paket: ${name}`, `Tanggal: ${tgl(date + 'T00:00:00')}`,
       isOpen ? `Jenis: Open Trip (${isOpen.pax} pax)` : 'Jenis: Private Trip', !isOpen && r ? `Pilihan: ${r.car}` : '', `Harga: ${isOpen ? `${idr(isOpen.price)} per pax` : price(r) || 'mohon diinformasikan'}`, url].filter(Boolean).join('\n');
+    const info = { method: 'whatsapp', package_name: name, trip_type: isOpen ? 'open' : 'private' };
+    track('click_whatsapp', info); track('generate_lead', info);
     window.location.href = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
   };
 

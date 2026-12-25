@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { track } from '@/lib/track';
 import { money } from '@/lib/utils';
 
 // Font bawaan PDF hanya mengenal huruf Latin, jadi tanda khusus diganti dan emoji dibuang
@@ -58,6 +59,7 @@ export default function PdfButton({ detail, rows, currencies, file, open = [] })
         if (html) lines(html).forEach((l) => write(l));
       });
       pdf.save(file);
+      track('download_pdf', { package_name: detail.name });
       setState('');
     } catch (e) { setState('error'); }
   };

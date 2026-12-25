@@ -1,6 +1,7 @@
 'use client';
 import Script from 'next/script';
 import { useEffect } from 'react';
+import { TRIP_URL } from '@/lib/utils';
 
 // Pelacakan:
 //  - Mode GA4  (id  = 'G-XXXX')  : memuat gtag.js langsung. Dipakai lebih dulu (ID bawaan ada di lib/utils.js).
@@ -26,6 +27,7 @@ export default function Analytics({ id, gtm: gtmId }) {
       const share = el.getAttribute('data-share');
       if (share) { const box = el.closest('[data-share-type]'); return send('share', { method: share, content_type: box ? box.getAttribute('data-share-type') : 'article', item_id: window.location.pathname }); }
       if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) { send('click_whatsapp', { link_text: text }); return send('generate_lead', { method: 'whatsapp', link_text: text }); }
+      if (href.startsWith(TRIP_URL)) return send('click_booking', { link_url: href, link_text: text });
       if (href.startsWith('tel:')) { send('click_telepon', { link_text: text }); return send('generate_lead', { method: 'telepon', link_text: text }); }
       if (href.startsWith('mailto:')) return send('click_email', { link_text: text });
       return undefined;
