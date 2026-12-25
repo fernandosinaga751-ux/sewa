@@ -12,6 +12,16 @@ export function middleware(req) {
   const { pathname } = req.nextUrl;
   const host = (req.headers.get('host') || '').toLowerCase().split(':')[0];
   const isTripPath = pathname === '/trip' || pathname.startsWith('/trip/');
+  // Subdomain tautan bio Instagram (link.dearmarentcar.com) memakai halaman app/link
+  if (host.startsWith('link.')) {
+    if (pathname === '/icon' || pathname === '/apple-icon') return NextResponse.next();
+    if (pathname !== '/') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/';
+      return NextResponse.redirect(url, 307);
+    }
+    return NextResponse.rewrite(new URL('/link' + req.nextUrl.search, req.url));
+  }
   if (host.startsWith('trip.')) {
     if (pathname === '/icon' || pathname === '/apple-icon') return NextResponse.next();
     const low = pathname.replace(/\/{2,}/g, '/').toLowerCase();
