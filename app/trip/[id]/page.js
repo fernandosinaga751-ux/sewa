@@ -37,8 +37,8 @@ export default async function TripDetail({ params }) {
       <Link href="/" className="tback">Semua paket</Link>
       <h1>{u.name}</h1>
       <TourGallery imgs={carImgs(u, 12)} alt={`Paket tour ${u.name}`} />
-      <TripBooking name={u.name} url={`${TRIP_URL}/${u.id}`} rows={tourRows(u)} currencies={s.currencies} wa={waNum(s.wa)} />
-      <PdfButton detail={detail} rows={tourRows(u)} currencies={s.currencies} file={`${u.id}.pdf`} />
+      <TripBooking name={u.name} url={`${TRIP_URL}/${u.id}`} rows={tourRows(u)} currencies={s.currencies} wa={waNum(s.wa)} open={u.openTrip || []} />
+      <PdfButton open={u.openTrip || []} detail={detail} rows={tourRows(u)} currencies={s.currencies} file={`${u.id}.pdf`} />
     </div>
   );
 }

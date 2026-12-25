@@ -23,7 +23,7 @@ async function photo(url) {
   } catch (e) { return null; }
 }
 
-export default function PdfButton({ detail, rows, currencies, file }) {
+export default function PdfButton({ detail, rows, currencies, file, open = [] }) {
   const [state, setState] = useState('');
   const download = async () => {
     setState('busy');
@@ -47,6 +47,10 @@ export default function PdfButton({ detail, rows, currencies, file }) {
       if (rows.length) {
         write('Harga', 14, true);
         rows.forEach((r) => write(`${r.car}: ${currencies.filter((c) => Number(r.p?.[c.code]) > 0).map((c) => money(r.p[c.code], c)).join(' / ') || 'hubungi admin'}`));
+      }
+      if (open.length) {
+        y += 3; write('Harga Open Trip', 14, true);
+        open.forEach((o) => write(`${o.pax} pax: ${money(o.price, { code: 'IDR', symbol: 'Rp' })} per pax`));
       }
       detail.sections.forEach(([title, html]) => {
         y += 3; if (y > 265) { pdf.addPage(); y = 18; }

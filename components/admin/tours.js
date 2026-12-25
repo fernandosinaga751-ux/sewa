@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toCloud } from '@/lib/cloud';
 import { slugify, uniqueSlug, carImgs, tourFrom, SITE } from '@/lib/utils';
@@ -8,9 +8,11 @@ import { tourSeoAuto, tourSeoReport, parseTags } from '@/lib/seo';
 import { Icon } from '@/components/icons';
 import RichEditor from '@/components/RichEditor';
 import { cleanHtml, editorHtml, toText, wordCount } from '@/lib/richtext';
+import TourCost, { blankCost } from './tourCost';
+import { calcTour } from '@/lib/tourPrice';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
-const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['inc', 'Termasuk'], ['faq', 'FAQ'], ['seo', 'SEO']];
+const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['modal', 'Modal & Margin'], ['inc', 'Termasuk'], ['faq', 'FAQ'], ['seo', 'SEO']];
 
 // Contoh isian cepat untuk tab Termasuk (hanya mengisi kolom yang masih kosong)
 const SAMPLE_IN = '<ul><li>Mobil sesuai pilihan + BBM</li><li>Supir berpengalaman</li><li>Parkir dan tol</li><li>Air mineral selama perjalanan</li></ul>';
@@ -29,7 +31,11 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
   const tours = d.units.filter((u) => u.service === 'tour-sumatera');
   const open = (u) => {
     setTab('info'); setFiles([]);
-    setF(u ? { ...blank(), ...u, desc: editorHtml(u.desc), about: editorHtml(u.about), included: editorHtml(u.included), excluded: editorHtml(u.excluded), priceNote: editorHtml(u.priceNote), imgs: carImgs(u, 12), itinerary: (u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }]).map((x) => ({ ...x, desc: editorHtml(x.desc) })), priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: (u.faq || []).map((x) => ({ ...x, a: editorHtml(x.a) })), tagsText: (u.tags || []).join(', ') } : blank());
+    setF(u ? { ...blank(), ...u, desc: editorHtml(u.desc), about: editorHtml(u.about), included: editorHtml(u.included), excluded: editorHtml(u.excluded), priceNote: editorHtml(u.priceNote), imgs: carImgs(u, 12), itinerary: (u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }]).map((x) => ({ ...x, desc: editorHtml(x.desc) })), priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: (u.faq || []).map((x) => ({ ...x, a: editorHtml(x.a) })), tagsText: (u.tags || []).join(', '), cost: undefined } : { ...blank(), cost: blankCost() });
+    // Modal dimuat terpisah; selama belum termuat, data lama tidak akan ditimpa
+    if (u) getDoc(doc(db, 'tourCosts', u.id))
+      .then((x) => setF((p) => (p && p.id === u.id ? { ...p, cost: { ...blankCost(), ...(x.exists() ? x.data() : { open: [] }) } } : p)))
+      .catch(() => notify('Data modal tidak bisa dibaca. Publish aturan tourCosts di Firebase.', 'err'));
   };
   useEffect(() => {
     if (!intent) return;
@@ -52,7 +58,16 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
         return { car: r.car.trim(), p };
       });
       const id = f.id || uniqueSlug(slugify(f.slug || f.name) || 'tour', d.units.map((x) => x.id));
+      let openTrip = f.openTrip || [];
+      if (f.cost) {
+        const items = f.cost.items.filter((x) => x.name?.trim() || Number(x.amount) > 0).map((x) => ({ name: (x.name || '').trim(), amount: Number(x.amount) || 0 }));
+        const open = f.cost.open.filter((o) => Number(o.pax) > 0).map((o) => ({ pax: Math.floor(Number(o.pax)), extra: Number(o.extra) || 0 }));
+        const r = calcTour({ items, margin: f.cost.margin, open });
+        openTrip = r.modal > 0 ? r.open.map((o) => ({ pax: o.pax, price: o.perPax })) : [];
+        if (items.length || f.id) await setDoc(doc(db, 'tourCosts', id), { items, margin: Number(f.cost.margin) || 0, open });
+      }
       await setDoc(doc(db, 'units', id), {
+        openTrip,
         service: 'tour-sumatera', name: f.name.trim(), duration: f.duration || '', highlight: f.highlight || '', desc: H(f.desc), about: H(f.about),
         included: H(f.included), excluded: H(f.excluded),
         itinerary: f.itinerary.map((x) => ({ title: (x.title || '').trim(), desc: H(x.desc) })).filter((x) => x.title || x.desc), priceRows, priceNote: H(f.priceNote),
@@ -62,7 +77,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
     }, 'Paket tour tersimpan');
     if (ok) setF(null);
   };
-  const del = async (u) => { if (await ask({ title: 'Hapus paket tour ini?', text: `"${u.name}" akan hilang dari website, termasuk halaman detailnya.`, ok: 'Hapus', danger: true })) run(() => deleteDoc(doc(db, 'units', u.id)), 'Paket tour dihapus'); };
+  const del = async (u) => { if (await ask({ title: 'Hapus paket tour ini?', text: `"${u.name}" akan hilang dari website, termasuk halaman detailnya.`, ok: 'Hapus', danger: true })) run(async () => { await deleteDoc(doc(db, 'units', u.id)); await deleteDoc(doc(db, 'tourCosts', u.id)).catch(() => {}); }, 'Paket tour dihapus'); };
   const names = [...new Set([...d.cars.map((c) => c.name), ...d.s.types])];
 
   return (
@@ -123,6 +138,9 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
                 <RichEditor compact value={f.priceNote} onChange={(h) => set('priceNote', h)} onError={(m) => notify(m, 'err')} imgAlt={`Harga paket tour ${f.name || ''}`.trim()} />
               </Field>
             </>}
+            {tab === 'modal' && (f.cost ? <TourCost cost={f.cost} onChange={(c) => set('cost', c)} included={f.included} rows={f.priceRows}
+              onUse={(i, v) => { const a = f.priceRows.length ? f.priceRows : [{ car: '', p: {} }]; set('priceRows', a.map((x, j) => (j === i ? { car: x.car || 'Private trip', p: { ...x.p, IDR: v } } : x))); notify('Harga private diisi di tab Harga. Klik Simpan paket.'); }} />
+              : <p className="ad-note">Memuat data modal…</p>)}
             {tab === 'seo' && (() => {
               const auto = tourSeoAuto(f);
               const slug = f.id || slugify(f.slug || f.name);

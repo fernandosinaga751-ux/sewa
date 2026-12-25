@@ -15,6 +15,10 @@ service cloud.firestore {
         && request.resource.data.n == resource.data.n + 1
         && request.resource.data.t is string && request.resource.data.t.size() <= 40;
     }
+    // Modal dan margin paket tour: rahasia, hanya admin
+    match /tourCosts/{id} {
+      allow read, write: if isAdmin();
+    }
     match /{col}/{id} {
       allow read: if col in ['cars', 'posts', 'settings', 'units', 'proofs'];
       allow write: if isAdmin() && col in ['cars', 'posts', 'settings', 'units', 'proofs'];
