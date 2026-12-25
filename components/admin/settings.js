@@ -26,7 +26,7 @@ const normSum = (r) => {
 
 const pick = (s) => JSON.stringify({
   reviewSummary: normSum(s.reviewSummary),
-  name: s.name, phone1: s.phone1, phone2: s.phone2, wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
+  name: s.name, phone1: s.phone1, phone2: s.phone2, email: (s.email || '').trim(), wa: s.wa, address: s.address, mapQuery: s.mapQuery || '', instagram: s.instagram || '', tiktok: s.tiktok || '',
   siteName: s.siteName || '', homeTitle: s.homeTitle || '', homeDesc: s.homeDesc || '', ga4Id: (s.ga4Id || '').trim().toUpperCase(), gtmId: (s.gtmId || '').trim().toUpperCase(), gscCode: metaCode(s.gscCode), bingCode: metaCode(s.bingCode), logo: s.logo || '', ogImage: s.ogImage || '', types: s.types,
   legalName: (s.legalName || '').trim(), legalNote: (s.legalNote || '').trim(), open24: s.open24 !== false, hoursFrom: s.hoursFrom || '08:00', hoursTo: s.hoursTo || '20:00',
   currencies: s.currencies.map((c) => ({ code: String(c.code).trim().toUpperCase(), symbol: String(c.symbol).trim() || String(c.code).trim().toUpperCase(), name: String(c.name).trim() })),
@@ -73,6 +73,7 @@ export default function SettingsPanel({ d, reload, notify, intent, clearIntent }
           <div className="ad-r3">
             <Field label="No HP 1"><input value={s.phone1} onChange={(e) => set('phone1', e.target.value)} /></Field>
             <Field label="No HP 2"><input value={s.phone2} onChange={(e) => set('phone2', e.target.value)} /></Field>
+            <Field label="Email (halaman /link)"><input type="email" value={s.email || ''} onChange={(e) => set('email', e.target.value)} /></Field>
             <Field label="No WhatsApp" hint="Untuk semua tombol WhatsApp. Format 08… otomatis diubah ke 62…"><input value={s.wa} onChange={(e) => set('wa', e.target.value)} /></Field>
           </div>
           <Field label="Alamat"><textarea rows="2" value={s.address} onChange={(e) => set('address', e.target.value)} /></Field>
