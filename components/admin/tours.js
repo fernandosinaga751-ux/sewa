@@ -9,7 +9,7 @@ import { Icon } from '@/components/icons';
 import RichEditor from '@/components/RichEditor';
 import { cleanHtml, editorHtml, toText, wordCount } from '@/lib/richtext';
 import TourCost, { blankCost } from './tourCost';
-import { calcTour } from '@/lib/tourPrice';
+import { calcTour, upgradeCost } from '@/lib/tourPrice';
 import { Field, Head, Empty, Badge, Drawer, PhotoPicker, useSaver, ask } from './kit';
 
 const TABS = [['info', 'Info & Foto'], ['desc', 'Deskripsi'], ['akt', 'Aktivitas'], ['itin', 'Itinerary'], ['harga', 'Harga'], ['modal', 'Modal & Margin'], ['inc', 'Termasuk'], ['faq', 'FAQ'], ['seo', 'SEO']];
@@ -34,7 +34,7 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
     setF(u ? { ...blank(), ...u, desc: editorHtml(u.desc), about: editorHtml(u.about), included: editorHtml(u.included), excluded: editorHtml(u.excluded), priceNote: editorHtml(u.priceNote), imgs: carImgs(u, 12), itinerary: (u.itinerary?.length ? u.itinerary : [{ title: '', desc: '' }]).map((x) => ({ ...x, desc: editorHtml(x.desc) })), priceRows: u.priceRows?.length ? u.priceRows : (u.price ? [{ car: 'Harga paket', p: { IDR: u.price } }] : [{ car: '', p: {} }]), faq: (u.faq || []).map((x) => ({ ...x, a: editorHtml(x.a) })), tagsText: (u.tags || []).join(', '), cost: undefined } : { ...blank(), cost: blankCost() });
     // Modal dimuat terpisah; selama belum termuat, data lama tidak akan ditimpa
     if (u) getDoc(doc(db, 'tourCosts', u.id))
-      .then((x) => setF((p) => (p && p.id === u.id ? { ...p, cost: { ...blankCost(), ...(x.exists() ? x.data() : { open: [] }) } } : p)))
+      .then((x) => setF((p) => (p && p.id === u.id ? { ...p, cost: upgradeCost({ ...blankCost(), ...(x.exists() ? x.data() : { open: [] }) }) } : p)))
       .catch(() => notify('Data modal tidak bisa dibaca. Publish aturan tourCosts di Firebase.', 'err'));
   };
   useEffect(() => {
@@ -60,11 +60,12 @@ export default function ToursPanel({ d, reload, notify, intent, clearIntent }) {
       const id = f.id || uniqueSlug(slugify(f.slug || f.name) || 'tour', d.units.map((x) => x.id));
       let openTrip = f.openTrip || [];
       if (f.cost) {
-        const items = f.cost.items.filter((x) => x.name?.trim() || Number(x.amount) > 0).map((x) => ({ name: (x.name || '').trim(), amount: Number(x.amount) || 0 }));
-        const open = f.cost.open.filter((o) => Number(o.pax) > 0).map((o) => ({ pax: Math.floor(Number(o.pax)), extra: Number(o.extra) || 0 }));
-        const r = calcTour({ items, margin: f.cost.margin, open });
-        openTrip = r.modal > 0 ? r.open.map((o) => ({ pax: o.pax, price: o.perPax })) : [];
-        if (items.length || f.id) await setDoc(doc(db, 'tourCosts', id), { items, margin: Number(f.cost.margin) || 0, open });
+        const items = f.cost.items.filter((x) => x.name?.trim() || Number(x.price) > 0).map((x) => ({ name: (x.name || '').trim(), qty: Number(x.qty) || 0, price: Number(x.price) || 0, per: x.per }));
+        const open = f.cost.open.filter((o) => Number(o.pax) > 0).map((o) => ({ pax: Math.floor(Number(o.pax)), add: Number(o.add) || 0, unit: o.unit }));
+        const cost = { items, pax: Number(f.cost.pax) || 2, reserve: Number(f.cost.reserve) || 0, margin: Number(f.cost.margin) || 0, open };
+        const r = calcTour(cost);
+        openTrip = r.open.filter((o) => o.modal > 0).map((o) => ({ pax: o.pax, price: o.perPax }));
+        if (items.length || f.id) await setDoc(doc(db, 'tourCosts', id), cost);
       }
       await setDoc(doc(db, 'units', id), {
         openTrip,
