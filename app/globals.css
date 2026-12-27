@@ -693,3 +693,6 @@ input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);bo
   .kt-addr-a{width:100%}.kt-addr-a .btn,.kt-addr-a .kt-copy{flex:1;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.kt-badge i{animation:none}.kt-chip,.kt-chip>svg{transition:none}}
+
+/* Kata hiasan di judul digambar lewat CSS agar teks H1 tetap bersih bagi mesin pencari */
+h1 [data-w]::before{content:attr(data-w)}

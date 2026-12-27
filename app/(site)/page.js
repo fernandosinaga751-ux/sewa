@@ -71,8 +71,8 @@ export default async function Home() {
               <span className="sr">Sewa Mobil Di Medan Terpercaya</span>
               <span aria-hidden="true">
                 <span className="ln"><span style={{ '--d': '0ms' }}><RotatingWord words={ROT} /></span></span>
-                <span className="ln"><span style={{ '--d': '120ms' }}>Di Medan</span></span>
-                <span className="ln"><span style={{ '--d': '240ms' }}>Terpercaya</span></span>
+                <span className="ln"><span style={{ '--d': '120ms' }} data-w="Di Medan" /></span>
+                <span className="ln"><span style={{ '--d': '240ms' }} data-w="Terpercaya" /></span>
               </span>
             </h1>
             <p>Rental mobil lepas kunci, dengan sopir, dan paket all inclusive dalam maupun luar kota. Unit terawat, harga jelas, pesan cukup lewat WhatsApp.</p>

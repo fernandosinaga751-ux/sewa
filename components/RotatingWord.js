@@ -24,7 +24,7 @@ export default function RotatingWord({ words, first = 3200, hold = 2400 }) {
   return (
     <span className="rw">
       <span className="rw-t" style={{ transform: `translateY(-${(i * 100) / list.length}%)`, transition: anim ? 'transform .75s cubic-bezier(.7,0,.2,1)' : 'none' }}>
-        {list.map((w, k) => <span className="rw-i" key={k}><span>{w}</span></span>)}
+        {list.map((w, k) => <span className="rw-i" key={k}><span data-w={w} /></span>)}
       </span>
     </span>
   );
