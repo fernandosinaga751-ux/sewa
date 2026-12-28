@@ -24,6 +24,8 @@ module.exports = {
     return [
       ...hostRedirects,
       { source: '/artikel', destination: '/panduan-wisata', permanent: true },
+      // Alamat lama artikel ferry (salah ketik) yang sudah tampil di Google
+      { source: '/panduan-wisata/arif-kapal-ferry-samosir-terbaru-2026', destination: '/panduan-wisata/tarif-kapal-ferry-samosir-terbaru-2026', permanent: true },
       { source: '/artikel/:slug', destination: '/panduan-wisata/:slug', permanent: true },
     ];
   },
