@@ -154,6 +154,8 @@ export default async function Home() {
           <p>Mencari rental mobil di Medan? {s.siteName} melayani sewa mobil Medan lepas kunci, dengan sopir, maupun paket all inclusive, untuk dalam dan luar kota.</p>
           <h3>Sewa mobil Medan lepas kunci atau dengan sopir</h3>
           <p>Pilih lepas kunci jika ingin mengemudi sendiri, atau sewa dengan sopir untuk perjalanan dinas, acara keluarga, dan liburan. Lihat <Link href="/armada">pilihan mobil dan harga sewanya</Link>.</p>
+          <h3>Antar mobil ke Tanjung Morawa, Lubuk Pakam, dan Tembung</h3>
+          <p>Kami juga melayani antar mobil untuk penyewa di Tanjung Morawa, Lubuk Pakam, dan Tembung. Kirim alamat dan jadwal Anda lewat WhatsApp untuk memastikan ketersediaan mobil dan biaya antarnya.</p>
           <h3>Rental mobil Bandara Kualanamu</h3>
           <p>Untuk penjemputan dan pengantaran, gunakan layanan <Link href="/layanan/airport-transfer">antar jemput Bandara Kualanamu</Link>.</p>
           <h3>Sewa mobil wisata dari Medan</h3>
