@@ -31,7 +31,7 @@ const WHY = [
   ['tag', 'Harga terbuka', 'Setiap paket punya harga yang tertera di halaman mobil.'],
   ['clock', 'Respon cepat', 'Tanya ketersediaan kapan saja lewat WhatsApp.'],
 ];
-const ROT = ['Sewa Mobil', 'Rental Mobil', 'Rental Lepas Kunci', 'Airport Transfer', 'Car Wedding', 'Tour Samosir', 'Tour Berastagi', 'Tour Bukit Lawang'];
+const ROT = ['Rental Mobil', 'Sewa Mobil', 'Rental Lepas Kunci', 'Airport Transfer', 'Car Wedding', 'Tour Samosir', 'Tour Berastagi', 'Tour Bukit Lawang'];
 const WORDS = ['Lepas Kunci', 'Dengan Sopir', 'All Inclusive', 'Car Wedding', 'Airport Transfer', 'Tour Sumatera'];
 
 export default async function Home() {
@@ -68,7 +68,7 @@ export default async function Home() {
         <div className="w hero-in">
           <div className="hero-t" data-par="-0.12">
             <h1>
-              <span className="sr">Sewa Mobil Di Medan Terpercaya</span>
+              <span className="sr">Rental Mobil Di Medan Terpercaya</span>
               <span aria-hidden="true">
                 <span className="ln"><span style={{ '--d': '0ms' }}><RotatingWord words={ROT} /></span></span>
                 <span className="ln"><span style={{ '--d': '120ms' }} data-w="Di Medan" /></span>
@@ -147,6 +147,19 @@ export default async function Home() {
         {pilihan.length > 0 && <><h3 className="proof-h">Ulasan pilihan</h3><Testimonials items={pilihan} /></>}
         {hand.length > 0 && <><h3 className="proof-h">Foto serah terima unit</h3><Handovers items={hand.slice(0, 4)} /></>}
       </section>}
+
+      <section className="w sec">
+        <h2>Rental Mobil Medan: Lepas Kunci, Dengan Sopir, dan Antar Jemput Kualanamu</h2>
+        <div className="prose">
+          <p>Mencari rental mobil di Medan? {s.siteName} melayani sewa mobil Medan lepas kunci, dengan sopir, maupun paket all inclusive, untuk dalam dan luar kota.</p>
+          <h3>Sewa mobil Medan lepas kunci atau dengan sopir</h3>
+          <p>Pilih lepas kunci jika ingin mengemudi sendiri, atau sewa dengan sopir untuk perjalanan dinas, acara keluarga, dan liburan. Lihat <Link href="/armada">pilihan mobil dan harga sewanya</Link>.</p>
+          <h3>Rental mobil Bandara Kualanamu</h3>
+          <p>Untuk penjemputan dan pengantaran, gunakan layanan <Link href="/layanan/airport-transfer">antar jemput Bandara Kualanamu</Link>.</p>
+          <h3>Sewa mobil wisata dari Medan</h3>
+          <p>Berangkat ke Danau Toba, Berastagi, atau Bukit Lawang lewat <Link href="/layanan/tour-sumatera">paket tour dari Medan</Link>. Untuk acara pernikahan tersedia <Link href="/layanan/car-wedding">sewa mobil pengantin</Link>.</p>
+        </div>
+      </section>
 
       <section className="w sec faq">
         <h2>Pertanyaan yang sering diajukan seputar sewa mobil di Medan</h2>
